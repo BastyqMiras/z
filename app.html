@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Тренажёр по физике</title><style>
 :root{--bg:#f6f7fb;--c:#fff;--t:#1d2433;--m:#667085;--a:#2f6fed;--ok:#1a9e55;--no:#d33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--c:#1c2130;--t:#e8ebf3;--m:#9aa3b5;--a:#6b9bff;--ok:#43c383;--no:#ff6b6b}}
-:root[data-theme="dark"]{--bg:#12151c;--c:#1c2130;--t:#e8ebf3;--m:#9aa3b5;--a:#6b9bff;--ok:#43c383;--no:#ff6b6b}
+
+
 html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .w{max-width:620px;margin:0 auto;padding:16px}.card{background:var(--c);border-radius:14px;padding:18px;box-shadow:0 1px 6px #0002}
 button{font:inherit;background:var(--a);color:#fff;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;margin:6px 6px 0 0}button.g{background:transparent;color:var(--a);border:1px solid var(--a);padding:4px 12px}
@@ -77,6 +77,26 @@ svg{max-width:100%;height:auto;margin:8px auto 18px!important}
  .q{margin:18px 0 14px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+/* A single light palette for all cards, including system dark mode. */
+:root{color-scheme:only light;--c:#fff;--a:#1946ba}
+.card{background:#fff;color:#101c32}
+.card .lang{justify-content:flex-end;gap:4px;margin-bottom:18px}
+.card .lang button.g[aria-pressed]{flex:0 0 auto;min-width:76px;min-height:42px;border-radius:10px;padding:7px 15px}
+.card .lang button.g[aria-pressed=false]{background:#eef3fb!important;border-color:#8799b4!important;color:#20334e!important}
+.card .lang button.g[aria-pressed=true]{background:#193966!important;border-color:#193966!important;color:white!important}
+.card .s{font-size:1rem;line-height:1.45}
+.question-card{font-size:1.15rem;font-weight:600}
+.card .q{color:#101c32;font-size:clamp(1.3rem,3.6vw,1.65rem);letter-spacing:normal;line-height:1.4;margin:22px 0}
+.card .bar{height:8px}
+.card .bar i{background:#164dbd}
+.card input[type=text]{font-size:1.18rem}
+.card input:disabled{opacity:1;-webkit-text-fill-color:#182940}
+.card button:not(.g){background:#1946ba;font-size:1.1rem}
+.card button:not(.g):hover{background:#12378f}
+.card .ex,.card .ok,.card .no{font-size:1.05rem}
+.card button.g[id^=choice]{min-height:48px;font-size:1.05rem;padding:10px 14px}
+.card button:focus-visible{outline:3px solid #113674;outline-offset:3px}
+@media(max-width:420px){.card .q{margin:16px 0}.card .lang{margin-bottom:14px}}
 </style></head><body><div class="w"><div id="app"></div></div><script>
 const BONUS=[[60,1],[80,2],[100,3]]; // [процент выполнения, бонусные баллы] — измените под себя
 let L='ru',S=null;
@@ -124,7 +144,7 @@ function expl2(q){const t=T2[L];if(q.b==3){const c=`${t.cd} = (${q.lo+10} − ${
 const d=`${q.V2} − ${q.V1} = ${q.n*q.vb}`;return q.sub=='vol'?`V = ${d} мл = ${q.vb} см³`:q.sub=='one'?`(${d}) / ${q.n} = ${q.vb} см³`:`V = ${d} мл = ${q.vb} см³; 1 см³ = 0,000001 м³; ${q.vb} · 0,000001 = ${fmt(q.ans)} м³`}
 const $=id=>document.getElementById(id),app=()=>$('app');
 function setLang(l){const view=S&&S.view,values=(view==='question'||view==='learningTask')?[0,1].map(j=>$('i'+j)?$('i'+j).value:''):null,answered=view==='question'?!!(S.d&&S.d[S.i]):view==='learningTask'&&!!S.learnAnswered;L=l;if(!S){home();return}switch(view){case 'diagnostic':diagnostic();break;case 'lesson':showLesson();break;case 'learningTask':showLearningTask(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});break;case 'learningResults':learningResults();break;case 'results':fin();break;default:show();if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});if(S.qs[S.i]?.options&&values?.[0])pk($('choice'+values[0]),values[0]);if(answered)restoreAnsweredQuestion()}}
-const lb=()=>`<div style="text-align:right"><button class="g" onclick="setLang('ru')">РУС</button><button class="g" onclick="setLang('kz')">ҚАЗ</button></div>`;
+const lb=()=>`<div class="lang"><button class="g" aria-pressed="${L==='ru'}" onclick="setLang('ru')">РУС</button><button class="g" aria-pressed="${L==='kz'}" onclick="setLang('kz')">ҚАЗ</button></div>`;
 function home(){const t=T[L];S=null;app().innerHTML=`<div class="card home-card">${lb()}<h2>📏 ${t.t}</h2><p><input type="text" id="nm" placeholder="${t.nm}" style="width:100%;max-width:100%"></p>
 <p><label><input type="checkbox" id="hn" checked> ${t.hn}</label></p><p class="s">${t.tip} · v3</p><button onclick="start(1)">${T3[L].sec1}</button><button onclick="start(2)">${T3[L].sec2}</button>
 <button onclick="start(4)">${tr45("IV · Плотность|IV · Тығыздық")}</button><button onclick="start(5)">${tr45("V · Взаимодействие тел|V · Денелердің өзара әрекеттесуі")}</button>
