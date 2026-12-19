@@ -1,0 +1,21 @@
+{
+  "name": "z",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "build": {
+    "command": "node build.mjs"
+  },
+  "assets": {
+    "directory": "./dist",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "z-physics-results",
+      "database_id": "1bb0e665-f5f8-4062-bb05-757219c3fc07"
+    }
+  ]
+}

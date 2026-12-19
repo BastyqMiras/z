@@ -1,0 +1,117 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Журнал · Физика</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5fb;color:#152942;margin:0;font:16px/1.5 system-ui}main{max-width:1180px;margin:auto;padding:24px 16px}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1,h2,p{margin:8px 0 16px}h1{font-size:clamp(24px,4vw,35px);letter-spacing:-1px}h2{font-size:20px}a,summary{color:#1446ae;font-weight:650}button,summary{cursor:pointer}section,details,dialog{background:white;padding:22px;border:1px solid #c8d5e7;border-radius:18px;margin:16px 0}dialog{margin:auto;width:min(94vw,800px);max-height:90vh}dialog::backdrop{background:#14244288}button,input,textarea,select{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #869bb4;color:inherit;background:white;max-width:100%}button{background:#1748bb;color:white;border:none;font-weight:650}button.alt{background:#e8effe;color:#123d91}button:hover{filter:brightness(.94)}input,textarea{width:100%;margin:6px 0 12px}#login{max-width:460px;margin:10vh auto}#login button{width:100%}#login p,small,.muted{color:#475e76}small{font-size:14px}#error{color:#9a202b;font-weight:600}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px;text-align:left}td,th{padding:12px 10px;border-bottom:1px solid #d6dfec;white-space:nowrap}th{background:#eff4fa}td button{padding:6px 10px}b{color:#056149}#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}#stats div{background:#eaf1ff;border-radius:12px;padding:14px}strong{display:block;font-size:26px}#codes{white-space:pre-wrap;user-select:all;font:16px/1.6 monospace}progress{accent-color:#1552b8;max-width:40vw}.tag{color:#1848ac;font-size:13px;letter-spacing:2px;font-weight:800}svg{max-width:100%;display:block}label{font-weight:600}#search{width:190px;margin:0}#roster{max-height:330px}button:disabled{opacity:.5}#notice{color:#096043}@media(max-width:600px){section,details,dialog{padding:14px}#stats div{padding:9px;font-size:13px}strong{font-size:20px}#stats{gap:5px}main{padding:14px 10px}.row>*{flex:auto}select{width:100%}}
+</style>
+<main><header><span class="tag">ФИЗИКА / 7 КЛАСС</span><a href="/">К тренажёру</a></header>
+<section id="login"><h1>Кабинет учителя</h1><p>Вставьте личный ключ из файла teacher-key.txt. На общем компьютере выйдите из кабинета после работы.</p><form id="enter"><label>Ключ доступа<input type="password" autocomplete="off" id="key" required></label><button>Войти</button></form></section>
+<p id="error" role="alert"></p>
+<div id="desk" hidden><header><h1>Результаты учеников</h1><button id="exit" class="alt">Выйти</button></header>
+<details id="manage"><summary>Ученики и личные коды</summary>
+<p>Введите класс и список по одному ученику на строку. Можно использовать псевдонимы. Для тёзок добавьте различимые инициалы. Уже добавленные имена будут пропущены.</p>
+<form id="add"><label>Класс<input id="room" required maxlength="15" placeholder="7А"></label>
+<label>Ученики · до 60 за раз<textarea id="names" rows="4" required placeholder="Ученик 01&#10;Ученик 02"></textarea></label>
+<button>Создать коды</button></form><p id="notice"></p>
+<div id="issue" hidden><p>Сохраните список сейчас. Каждому ученику передайте только его код. После закрытия списка код можно лишь заменить.</p><pre id="codes"></pre><button id="download">Скачать коды</button> <button class="alt" id="hide">Скрыть</button></div>
+<p><label><input id="archive" type="checkbox" style="width:auto"> Показать архив вместо активных учеников</label></p><div class="scroll" id="roster"></div></details>
+<section><div class="row"><select aria-label="Класс" id="classFilter"><option value="">Все классы</option></select>
+<select aria-label="Раздел" id="chapter"><option value="">Все разделы</option><option value="1">II · Измерения</option><option value="2">III · Движение</option><option value="4">IV · Плотность</option><option value="5">V · Взаимодействие</option></select>
+<input type="search" id="search" placeholder="Найти ученика"><button id="refresh">Обновить</button><button id="excel" class="alt">В Excel</button></div>
+<div id="stats"></div><div id="summary" class="scroll"></div>
+<p><small>Нажмите на ученика для просмотра графика и всех попыток. Рост — разница между лучшей и первой попыткой в процентных пунктах. Бонус за лучший результат от 60% +1, от 80% +2, за 100% +3. Отдельно отмечен рост на 20 п. п. и более. Решение о баллах принимает учитель.</small></p><small id="stamp"></small></section>
+<section><h2>Ошибки по темам</h2><p class="muted">По последней попытке каждого ученика в выбранных разделах</p><div id="topics"></div></section>
+</div></main>
+<dialog id="history"><button class="alt" onclick="this.parentNode.close()">Закрыть</button><div id="detail"></div></dialog>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const chapters={1:'II · Измерения',2:'III · Движение',4:'IV · Плотность',5:'V · Взаимодействие'};
+const labels={"1":["Стандартный вид","Приставки","Перевод в СИ","Цена деления и погрешность","Объём тела (вытеснение)"],"2":["Вид движения","Скорость, путь, время","Перемещение и координата","Средняя скорость"],"4":["§11 Масса","§12 Объём","§13 Плотность","§11 Инертность и весы","§12 Измерения и погрешность","§13 Таблицы и полости"],"5":["§14–15 Инерция и сила","§16 Сила тяжести и вес","§17 Деформация","§18 Закон Гука","§19 Трение","§20 Сложение сил"]};
+let token='',people=[],runs=[],rows=[],busy=false;
+const date=v=>new Date(v).toLocaleString('ru-RU',{timeZone:'Asia/Almaty',dateStyle:'short',timeStyle:'short'});
+const table=(heads,body)=>'<table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+async function api(path,data={}){
+ $('error').textContent='';
+ try{
+  const r=await fetch('/api/teacher/'+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(data),signal:AbortSignal.timeout(25000)});
+  if(!r.ok)throw Error(r.status);
+  return await r.json()
+ }catch(e){$('error').textContent=e.message==='401'?'Ключ не подходит.':e.message==='400'?'Проверьте класс и имена. Начинайте имя с буквы, не используйте специальные символы.':'Не удалось получить данные. Проверьте интернет и повторите.';throw e}
+}
+$('enter').onsubmit=async e=>{
+ e.preventDefault();token=$('key').value.trim();$('key').value='';
+ await api('init');await load();$('login').hidden=true;$('desk').hidden=false;$('manage').open=!people.some(x=>!x.archived)
+};
+$('exit').onclick=()=>{token='';location.reload()};
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+let idle;function renew(){clearTimeout(idle);idle=setTimeout(()=>{if(token)location.reload()},30*60000)}
+for(const ev of ['pointerdown','keydown','scroll'])document.addEventListener(ev,renew);
+async function load(){
+ if(busy)return;busy=true;
+ try{
+ let all=[],after=0,page;
+ do{page=await api('list',{after});all.push(...page.runs);after=all.at(-1)?.seq}while(page.runs.length===2000);
+ people=page.people;runs=all.map(r=>{const scores=JSON.parse(r.scores),n=scores.length*6,total=scores.reduce((a,b)=>a+b,0);return {...r,scores,n,total,pct:Math.round(100*total/n)}}).sort((a,b)=>a.finished-b.finished||a.seq-b.seq);
+ const prev=$('classFilter').value;
+ $('classFilter').innerHTML='<option value="">Все классы</option>'+[...new Set(people.filter(x=>!!x.archived===$('archive').checked).map(x=>x.room))].map(x=>'<option>'+esc(x)+'</option>').join('');
+ $('classFilter').value=prev;render();$('stamp').textContent='Обновлено '+date(Date.now())+' · время Алматы · автообновление раз в минуту'
+ }finally{busy=false}
+}
+$('refresh').onclick=load;setInterval(()=>{if(token&&!document.hidden&&!$('desk').hidden&&!$('history').open)load()},60000);
+function issue(list,room){
+ $('notice').textContent='Создано кодов — '+list.length;
+ $('codes').textContent=list.map(x=>room+'  '+x.label+'  '+x.code).join('\n');$('issue').hidden=!list.length
+}
+$('hide').onclick=()=>{$('codes').textContent='';$('issue').hidden=true};
+$('add').onsubmit=async e=>{
+ e.preventDefault();if(!$('issue').hidden&&!confirm('Список кодов сохранён? Новый список заменит его на экране.'))return;
+ const room=$('room').value.trim().toUpperCase(),names=$('names').value.split('\n').map(n=>n.trim().replace(/\s+/g,' ')).filter(Boolean);
+ $('archive').checked=false;const added=await api('add',{room,names});issue(added,room);$('names').value='';await load()
+};
+async function archivePupil(id){
+ const p=people.find(x=>x.id===id);
+ if(!confirm(p.archived?'Восстановить ученика? Затем выдайте новый код кнопкой «Заменить».':'Отправить в архив и отключить код? История сохранится. Незаконченные попытки будут отменены.'))return;
+ await api('archive',{id,off:!p.archived});await load()
+}
+async function replaceCode(id){
+ const person=people.find(p=>p.id===id);
+ if(!confirm('Заменить код для '+person.label+'? Сохраните предыдущий список. Старый код и незаконченные попытки ученика перестанут действовать.'))return;
+ const data=await api('replace',{id});issue([{...person,...data}],person.room);$('issue').scrollIntoView()
+}
+const heads=['Ученик','Класс','Раздел','Попыток','Первый','Последний','Лучший','Рост, п. п.','Бонус'];
+function fields(x){return [x.label,x.room,chapters[x.sec],x.list.length,x.first+'%',x.last+'%',x.best+'%',x.gain,x.bonus]}
+function render(){
+ const pupils=people.filter(p=>!!p.archived===$('archive').checked).filter(p=>(!$('classFilter').value||p.room===$('classFilter').value)&&p.label.toLowerCase().includes($('search').value.toLowerCase()));
+ $('roster').innerHTML=table(['Ученик','Класс','Код','Статус'],pupils.map(p=>[esc(p.label),esc(p.room),p.archived?'—':'<button class="alt" onclick="replaceCode('+p.id+')">Заменить</button>','<button class="alt" onclick="archivePupil('+p.id+')">'+(p.archived?'Восстановить':'В архив')+'</button>']));
+ const byId=new Map(pupils.map(p=>[p.id,p])),groups=new Map(),errors={};
+ for(const r of runs){
+ if(!byId.has(r.pid)||($('chapter').value&&r.sec!=+$('chapter').value))continue;
+ const k=r.pid+'-'+r.sec;if(!groups.has(k))groups.set(k,{...byId.get(r.pid),sec:r.sec,list:[]});groups.get(k).list.push(r)
+ }
+ rows=[...groups.values()].map(g=>{
+ const first=g.list[0].pct,last=g.list.at(-1).pct,best=Math.max(...g.list.map(r=>r.pct)),gain=best-first;
+ g.list.at(-1).scores.forEach((s,i)=>{const k=chapters[g.sec].split(' ')[0]+' · '+labels[g.sec][i];const a=errors[k]??={n:0,e:0};a.n+=6;a.e+=6-s});
+ return {...g,first,last,best,gain,bonus:best===100?3:best>=80?2:best>=60?1:0}
+ }).sort((a,b)=>b.list.at(-1).finished-a.list.at(-1).finished);
+ const active=new Set(rows.map(x=>x.id));
+ $('stats').innerHTML=[['Прошли',active.size+' / '+pupils.length],['Попытки',rows.reduce((n,x)=>n+x.list.length,0)],['Улучшили',new Set(rows.filter(x=>x.gain>0).map(x=>x.id)).size]].map(([label,v])=>'<div>'+label+'<strong>'+v+'</strong></div>').join('');
+ $('summary').innerHTML=(rows.length?table(heads,rows.map((x,i)=>['<button class="alt" onclick="detail('+i+')">'+esc(x.label)+'</button>',...fields(x).slice(1,7).map(esc),'<b>+'+x.gain+(x.gain>=20?' ★':'')+'</b>','+'+x.bonus])):'<p>Завершённых попыток пока нет.</p>')+'<p class="muted">'+pupils.filter(p=>!active.has(p.id)).map(p=>esc(p.label+' · '+p.room)).join(', ').replace(/^(.+)/,'Пока без результата — $1')+'</p>';
+ $('topics').innerHTML=Object.entries(errors).sort((a,b)=>b[1].e/b[1].n-a[1].e/a[1].n).map(([k,a])=>'<p>'+esc(k)+'<br><progress value="'+a.e+'" max="'+a.n+'"></progress> '+a.e+' / '+a.n+' ('+Math.round(a.e/a.n*100)+'%)</p>').join('')||'Нет данных'
+}
+for(const id of ['classFilter','chapter','search','archive'])$(id).oninput=render;
+$('archive').oninput=()=>{$('classFilter').value='';$('search').value='';$('chapter').value='';load()};
+function detail(i){
+ const g=rows[i],pts=g.list.map((r,k)=>[42+k*490/Math.max(1,g.list.length-1),170-1.5*r.pct]);
+ $('detail').innerHTML='<h2>'+esc(g.label)+' · '+esc(g.room)+'</h2><p>'+chapters[g.sec]+' · рост +'+g.gain+' п. п.</p><svg viewBox="0 0 560 200" role="img" aria-label="Процент верных ответов по попыткам">'+[0,50,100].map(v=>'<text x="0" y="'+(175-1.5*v)+'">'+v+'</text><path stroke="#c5d3e8" d="M40 '+(170-1.5*v)+'h505"/>').join('')+'<polyline fill="none" stroke="#164bc2" stroke-width="3" points="'+pts.join(' ')+'"/>'+pts.map(([x,y],j)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#164bc2"><title>№'+(j+1)+' · '+g.list[j].pct+'%</title></circle>').join('')+'</svg><div class="scroll">'+table(['№','Алматы','Верно','Итог',...labels[g.sec]],g.list.map((r,j)=>[j+1,date(r.finished),r.total+'/'+r.n,r.pct+'%',...r.scores.map(s=>s+'/6')]))+'</div><h3>Ошибки за все попытки</h3>'+labels[g.sec].map((t,j)=>esc(t)+' — '+g.list.reduce((n,r)=>n+6-r.scores[j],0)+' / '+g.list.length*6).join('<br>');
+ $('history').showModal()
+}
+function download(name,text,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+$('download').onclick=()=>download('codes.txt',$('codes').textContent,'text/plain');
+$('excel').onclick=()=>{
+ const sheet=(name,data)=>'<Worksheet ss:Name="'+name+'"><Table>'+data.map(r=>'<Row>'+r.map(v=>'<Cell><Data ss:Type="'+(typeof v==='number'?'Number':'String')+'">'+esc(v)+'</Data></Cell>').join('')+'</Row>').join('')+'</Table></Worksheet>';
+ const log=rows.flatMap(g=>g.list.map((r,i)=>[g.label,g.room,chapters[g.sec],i+1,date(r.finished),r.total,r.n,r.pct,...r.scores.map((s,k)=>labels[r.sec][k]+' '+s+'/6')]));
+ download('physics.xml','<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+sheet('Итоги',[heads,...rows.map(fields)])+sheet('Попытки',[['Ученик','Класс','Раздел','Попытка','Алматы','Верно','Всего','%','Тема 1','Тема 2','Тема 3','Тема 4','Тема 5','Тема 6'],...log])+'</Workbook>','application/xml')
+};
+</script></html>
