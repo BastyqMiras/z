@@ -3,7 +3,10 @@ const keyHash='5e2bd9742da5b51469e7944c3823d079e45ce123fe59f0d2ad5c34ee91b6c510'
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store','X-Content-Type-Options':'nosniff'}});
 const bad=(s=400)=>reply({error:s},s);
+const roomOf=s=>String(s||'').normalize('NFC').toUpperCase().replace(/[\s-]/gu,'').replace(/^(\d+)A$/,'$1А').replace(/^(\d+)B$/,'$1В');
+const nameOf=s=>String(s||'').normalize('NFC').trim().replace(/\s+/gu,' ');
 const setup=[
+ 'CREATE TABLE IF NOT EXISTS classrooms(room TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL)',
  'CREATE TABLE IF NOT EXISTS pupils(id INTEGER PRIMARY KEY, archived INTEGER DEFAULT 0, label TEXT NOT NULL, room TEXT NOT NULL, code TEXT UNIQUE NOT NULL, UNIQUE(room,label))',
  'CREATE TABLE IF NOT EXISTS runs(ticket TEXT PRIMARY KEY,pid INTEGER NOT NULL REFERENCES pupils(id),sec INTEGER,seed INTEGER,started INTEGER,finished INTEGER,scores TEXT)',
  'CREATE INDEX IF NOT EXISTS history ON runs(finished,pid)',
@@ -25,6 +28,18 @@ async function api(req,db,path){
    await sql('DELETE FROM runs WHERE finished IS NULL AND started<?',Date.now()-86400000).run();
    return reply({ok:true});
   }
+  if(path.endsWith('/rooms')){
+   const room=roomOf(b.room);
+   if(b.action){
+    if(!/^[\p{L}\d]{1,15}$/u.test(room))return bad();
+    const c=code().slice(0,8);
+    if(b.action==='new')await sql('INSERT OR IGNORE INTO classrooms(room,code) VALUES(?,?)',room,c).run();
+    else if(b.action==='rotate')await sql('UPDATE classrooms SET code=? WHERE room=?',c,room).run();
+    else if(b.action==='off')await sql('DELETE FROM classrooms WHERE room=?',room).run();
+    else return bad();
+   }
+   return reply((await sql('SELECT room,code FROM classrooms ORDER BY room').all()).results);
+  }
   if(path.endsWith('/add')){
    const {room,names}=b;
    if(!/^[\p{L}\d][\p{L}\d -]{0,14}$/u.test(room||'')||!Array.isArray(names)||!names.length||names.length>60||names.some(n=>typeof n!=='string'||!/^\p{L}[\p{L}\p{M}\d .’'_-]{0,69}$/u.test(n)))return bad();
@@ -43,16 +58,36 @@ async function api(req,db,path){
    return result[0].meta.changes?reply({code:c}):bad();
   }
   if(path.endsWith('/list')){
-   const data=await db.batch([sql('SELECT id,label,room,archived FROM pupils ORDER BY room,label'),sql('SELECT rowid AS seq,pid,sec,finished,scores FROM runs WHERE finished IS NOT NULL AND rowid>? ORDER BY rowid LIMIT 2000',Number(b.after)||0)]);
+   const data=await db.batch([sql('SELECT id,label,room,archived FROM pupils ORDER BY room,label'),sql('SELECT rowid AS seq,pid,sec,finished,scores,substr(ticket,1,1)=\'g\' AS shared FROM runs WHERE finished IS NOT NULL AND rowid>? ORDER BY rowid LIMIT 2000',Number(b.after)||0)]);
    return reply({people:data[0].results,runs:data[1].results});
   }
   return bad(404);
  }
  if(path==='/api/start'){
-  if(![1,2,4,5].includes(b.sec)||!/^\w{12}$/.test(b.code||'')||typeof b.room!=='string')return bad();
-  const p=await sql('SELECT id FROM pupils WHERE code=? AND room=? AND archived=0',b.code,b.room).first();
+  if(![1,2,4,5].includes(b.sec)||typeof b.code!=='string'||typeof b.room!=='string')return bad();
+  const shared=/^[A-Z2-9]{8}$/.test(b.code);
+  let p;
+  if(shared){
+   const group=await sql('SELECT room FROM classrooms WHERE code=?',b.code).first();
+   if(!group||(roomOf(b.room)&&roomOf(b.room)!==group.room))return bad(403);
+   const label=nameOf(b.label);
+   if(typeof b.label!=='string'||! /^\p{L}[\p{L}\p{M}\d .’'_-]{1,69}$/u.test(label))return bad(422);
+   const key=label.toLowerCase();
+   const existing=(await db.batch([sql('SELECT id,room,label,archived FROM pupils WHERE room=?',group.room)]))[0].results;
+   p=existing.find(x=>nameOf(x.label).toLowerCase()===key);
+   if(p?.archived)return bad(403);
+   if(!p){
+    if(existing.filter(x=>!x.archived).length>=100)return bad(429);
+    const canonical=key.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase());
+    await sql('INSERT OR IGNORE INTO pupils(room,label,code) VALUES(?,?,?)',group.room,canonical,code()).run();
+    p=await sql('SELECT id FROM pupils WHERE room=? AND label=? AND archived=0',group.room,canonical).first();
+   }
+  }else{
+   if(!/^\w{12}$/.test(b.code))return bad();
+   p=await sql('SELECT id FROM pupils WHERE code=? AND room=? AND archived=0',b.code,b.room).first();
+  }
   if(!p)return bad(403);
-  const now=Date.now(),ticket=crypto.randomUUID(),seed=crypto.getRandomValues(new Uint32Array(1))[0];
+  const now=Date.now(),uuid=crypto.randomUUID(),ticket=shared?'g'+uuid.slice(1):uuid,seed=crypto.getRandomValues(new Uint32Array(1))[0];
   const count=await sql('SELECT count(*) AS n FROM runs WHERE pid=? AND started>?',p.id,now-3600000).first();
   if(count.n>=60)return bad(429);
   await sql('INSERT INTO runs(ticket,pid,sec,seed,started) VALUES(?,?,?,?,?)',ticket,p.id,b.sec,seed,now).run();
