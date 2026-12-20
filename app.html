@@ -99,7 +99,7 @@ svg{max-width:100%;height:auto;margin:8px auto 18px!important}
 @media(max-width:420px){.card .q{margin:16px 0}.card .lang{margin-bottom:14px}}
 .results-card details{margin:8px 0}.results-card summary{font-size:1rem}.q table{font-size:1rem}.question-card input[type=text]{max-width:65%}.results-card h3{margin:14px 0}.results-card .ex{font-weight:700}.student{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}.student input[type=text]{width:100%;min-width:0;padding:10px;font-size:1rem}@media(max-width:520px){.student{grid-template-columns:1fr}.home-card .s{font-size:.94rem}}#studentCode{letter-spacing:0.04em}#studentCode::placeholder{letter-spacing:normal}#choose[hidden],#pupil[hidden]{display:none!important}#choose{width:100%;margin-top:12px}.home-card p[hidden]{display:none!important}</style></head><body><div class="w"><div id="app"></div></div><script>
 let randomQuiz=Math.random;
-const BONUS=[[60,1],[80,2],[100,3]]; // [процент выполнения, бонусные баллы] — измените под себя
+const densityBonus=n=>n>=33?3:n>=29?2:n>=26?1:0;
 let L='ru',S=null;
 const T={ru:{t:'Тренажёр по физике',nm:'Фамилия и имя',nn:'Введите фамилию и имя',hn:'Показывать разбор ошибок',go:'Начать',chk:'Проверить',nx:'Дальше',ok:'Верно!',bad:'Неверно. Правильный ответ: ',
 b:['Стандартный вид','Приставки','Перевод в СИ','Цена деления и погрешность','Объём тела (вытеснение)'],so:'значит',tip:'Можно писать так: 8·10^-6 или 0,000008',
@@ -153,7 +153,7 @@ function home(){document.documentElement.lang=L==='kz'?'kk':'ru';const link=new 
 <select id="pupil" hidden aria-label="${tr45('Выбери фамилию|Тегіңді таңда')}" style="width:100%;padding:14px;border-radius:12px;font:inherit;background:white;color:#13233c;border:2px solid #476189"></select>
 <p><label><input type="checkbox" id="hn" checked> ${t.hn}</label></p><p class="s">${t.tip} · v3</p><button onclick="start(1)">${T3[L].sec1}</button><button onclick="start(2)">${T3[L].sec2}</button>
 <button onclick="start(4)">${tr45("IV · Плотность · 36|IV · Тығыздық · 36")}</button><button onclick="start(5)">${tr45("V · Взаимодействие тел · 36|V · Денелердің өзара әрекеттесуі · 36")}</button>
-<details style="margin-top:12px"><summary>${t.ch}</summary><table>${t.sh.map(s=>`<tr><td>${s}</td></tr>`).join('')}</table></details><p style="text-align:center"><a href="/teacher">${tr45('Кабинет учителя|Мұғалім кабинеті')}</a></p></div>`}
+<p class="s">${tr45('Доработка СОР · Только «Плотность» (IV). Лучший результат из 36 заданий. 26–28 верных ответов дают +1, 29–32 дают +2, 33–36 дают +3. Максимум после доработки — 14/15.|БЖБ бойынша қосымша жұмыс · Тек «Тығыздық» (IV). 36 тапсырма бойынша ең жақсы нәтиже есепке алынады. 26–28 дұрыс жауапқа +1, 29–32 жауапқа +2, 33–36 жауапқа +3. Қосымша жұмыстан кейін ең көбі 14/15.')}</p><details style="margin-top:12px"><summary>${t.ch}</summary><table>${t.sh.map(s=>`<tr><td>${s}</td></tr>`).join('')}</table></details><p style="text-align:center"><a href="/teacher">${tr45('Кабинет учителя|Мұғалім кабинеті')}</a></p></div>`}
 
 // Chapters IV–V. Keep both translations on the same generated question.
 const tr45=s=>s.split('|')[L==='kz'?1:0]??s;
@@ -445,9 +445,9 @@ function fin(){
  if(S.ticket)queueMicrotask(()=>{if(S)sendQuiz(S)});
  if(S.sec==2 && !S.diagnosticDone){diagnostic();return}
  if(S.sec==2 && S.learningFinished){learningResults();return}
- S.view='results';const t=T[L],tot=S.sc.reduce((a,b)=>a+b,0),n=S.qs.length,pc=Math.round(tot/n*100);let bn=0;BONUS.forEach(([p,b])=>{if(pc>=p)bn=b});
+ S.view='results';const t=T[L],tot=S.sc.reduce((a,b)=>a+b,0),n=S.qs.length,pc=Math.round(tot/n*100);
  app().innerHTML=`<div class="card results-card">${lb()}<h2>${t.res}</h2>${topics45[S.sec]?result45():""}<p><b>${escape45(S.name)}</b> · ${new Date().toLocaleDateString(L=='kz'?'kk-KZ':'ru-RU')}</p><table>${nms().map((x,i)=>`<tr><td>${x}</td><td>${S.sc[i]}/6</td></tr>`).join('')}
- <tr><td><b>${t.tot}</b></td><td><b>${tot}/${n} (${pc}%)</b></td></tr><tr><td>${t.bon}</td><td>+${bn}</td></tr></table><p class="s">${S.ticket?'':tr45('Самопроверка без отправки учителю|Мұғалімге жіберілмейді')}</p>${topics45[S.sec]?review45():""}<button onclick="home()">${topics45[S.sec]?tr45("В меню|Мәзірге"):t.again}</button></div>`
+ <tr><td><b>${t.tot}</b></td><td><b>${tot}/${n} (${pc}%)</b></td></tr>${S.sec===4&&S.ticket?`<tr><td>${tr45('СОР · за эту попытку до|БЖБ · осы талпыныс үшін ең көбі')}</td><td>+${densityBonus(tot)}</td></tr>`:''}</table>${S.sec===4&&S.ticket?'<p class="ex">'+tr45('Учитывается лучшая завершённая попытка по плотности. Максимум после доработки — 14/15. Баллы подтверждает учитель.|Тығыздық бойынша аяқталған талпыныстардың ең жақсы нәтижесі есепке алынады. Қосымша жұмыстан кейін ең көбі 14/15. Балды мұғалім растайды.')+'</p>':''}<p class="s">${S.ticket?'':tr45('Самопроверка без отправки учителю|Мұғалімге жіберілмейді')}</p>${topics45[S.sec]?review45():""}<button onclick="home()">${topics45[S.sec]?tr45("В меню|Мәзірге"):t.again}</button></div>`
 }
 const LEARN={
 ru:{title:'Персональная тренировка',diagnosis:'Результаты диагностики',weak:'Темы для повторения',good:'Отлично! Все темы усвоены достаточно хорошо.',start:'Начать работу над ошибками',skip:'Завершить',lesson:'Разберём тему',theory:'Коротко о главном',example:'Разобранный пример',practice:'Перейти к заданиям',task:'Задание',next:'Проверить ответ',continue:'Следующее задание',finishTopic:'Перейти к следующей теме',final:'Результат после тренировки',initial:'Диагностика',practiceScore:'Правильно в тренировке',done:'Тренировка завершена',correct:'Верно! Хорошо усвоено.',wrong:'Пока неверно. Посмотри разбор и примени правило в следующем задании.',allDone:'Ты прошёл все рекомендованные задания.',retry:'Начать заново',explainIntro:'Для каждой темы будут краткое объяснение, разобранный пример и два задания.',temporary:'Результаты сохраняются только пока открыта эта страница.',topicLabel:'Тема',notSaved:'Результаты не сохраняются после обновления страницы.',topics:[

@@ -23,8 +23,8 @@
 <section><div class="row"><select aria-label="Класс" id="classFilter"><option value="">Все классы</option></select>
 <select aria-label="Раздел" id="chapter"><option value="">Все разделы</option><option value="1">II · Измерения</option><option value="2">III · Движение</option><option value="4">IV · Плотность</option><option value="5">V · Взаимодействие</option></select>
 <input type="search" id="search" placeholder="Найти ученика"><button id="refresh">Обновить</button><button id="excel" class="alt">В Excel</button></div>
-<div id="stats"></div><div id="summary" class="scroll"></div>
-<p><small>Нажмите на ученика для просмотра графика и всех попыток. Рост — разница между лучшей и первой попыткой в процентных пунктах. Бонус за лучший результат от 60% +1, от 80% +2, за 100% +3. Отдельно отмечен рост на 20 п. п. и более. Решение о баллах принимает учитель.</small></p><small id="stamp"></small></section>
+<p class="muted">СОР за главу IV · Учитывается лучшая полная попытка по плотности. 26–28 из 36 дают +1, 29–32 дают +2, 33–36 дают +3. Введите исходный балл в строке IV, чтобы увидеть итог. Предел доработки 14/15. Исходные 15 сохраняются. Ввод действует до перезагрузки страницы и попадает в выгрузку Excel. В BilimClass ничего не отправляется.</p><div id="stats"></div><div id="summary" class="scroll"></div>
+<p><small>Нажмите на ученика для просмотра графика и всех попыток. Рост — разница между лучшей и первой попыткой в процентных пунктах.  Отдельно отмечен рост на 20 п. п. и более. Решение о баллах принимает учитель.</small></p><small id="stamp"></small></section>
 <section><h2>Ошибки по темам</h2><p class="muted">По последней попытке каждого ученика в выбранных разделах</p><div id="topics"></div></section>
 </div></main>
 <dialog id="history"><button class="alt" onclick="this.parentNode.close()">Закрыть</button><div id="detail"></div></dialog>
@@ -64,7 +64,7 @@ async function rooms(action,room){
   function btn(title,f){const b=document.createElement('button');b.className='alt';b.textContent=title;b.onclick=f;div.append(b)}
   for(const kk of [false,true])btn(kk?'Көшіру · ҚАЗ':'Копировать · РУС',async()=>{
    const url=location.origin+'/?class='+encodeURIComponent(g.room)+(kk?'&lang=kk':'');
-   const msg=(kk?g.room+' сыныбы · Физика\n'+url+'\nСынып коды — '+g.code+'\nКодты енгізіп, тізімнен өз тегіңді таңда.':g.room+' · Физика\n'+url+'\nКод класса — '+g.code+'\nВведи код и выбери свою фамилию из списка.');
+   const msg=(kk?g.room+' сыныбы · Физика\n'+url+'\nСынып коды — '+g.code+'\nКодты енгізіп, тізімнен өз тегіңді таңда. IV тарау «Тығыздық» бойынша 36 тапсырманы орында. 26–28 дұрыс жауапқа +1, 29–32 жауапқа +2, 33–36 жауапқа +3. Ең жақсы нәтиже есепке алынады. БЖБ бойынша қосымша жұмыстан кейін ең көбі 14/15.':g.room+' · Физика\n'+url+'\nКод класса — '+g.code+'\nВведи код, выбери фамилию и пройди главу IV «Плотность». Из 36 заданий за 26–28 верных ответов +1, 29–32 +2, 33–36 +3. Учитывается лучшая попытка. СОР после доработки — максимум 14/15.');
    try{await navigator.clipboard.writeText(msg);$('copied').textContent='Скопировано для '+g.room+'\n'+msg}catch{$('copied').textContent=msg}
   });
   btn('Заменить',()=>{if(confirm('Заменить код '+g.room+'? Старый код перестанет работать для новых попыток.'))rooms('rotate',g.room)});
@@ -105,8 +105,23 @@ async function replaceCode(id){
  if(!confirm('Заменить код для '+person.label+'? Сохраните предыдущий список. Старый код и незаконченные попытки ученика перестанут действовать.'))return;
  const data=await api('replace',{id});issue([{...person,...data}],person.room);$('issue').scrollIntoView()
 }
-const heads=['Ученик','Класс','Раздел','Попыток','Первый','Последний','Лучший','Рост, п. п.','Бонус'];
-function fields(x){return [x.label,x.room,chapters[x.sec],x.list.length,x.first+'%',x.last+'%',x.best+'%',x.gain,x.bonus]}
+const originalMarks=new Map();
+function afterSor(mark,bonus){
+ if(!Number.isInteger(mark)||mark<0||mark>15)return null;
+ return Math.max(mark,Math.min(14,mark+bonus))
+}
+function calculateSor(input,id,bonus){
+ const before=input.value===''?NaN:Number(input.value),after=afterSor(before,bonus);
+ if(after===null)originalMarks.delete(id);else originalMarks.set(id,before);
+ input.nextElementSibling.textContent=after===null?(input.value?'0–15':'—'):after+'/15 (+'+(after-before)+')'
+}
+function sorInput(id,bonus){
+ const n=originalMarks.get(id),result=afterSor(n,bonus);
+ return '<input style="width:76px;margin:0;padding:6px" type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Балл за СОР до доработки" placeholder="0–15" value="'+(n??'')+'" oninput="calculateSor(this,'+id+','+bonus+')"> → <b>'+(result===null?'—':result+'/15 (+'+(result-n)+')')+'</b>'
+}
+const densityBonus=n=>n>=33?3:n>=29?2:n>=26?1:0;
+const heads=['Ученик','Класс','Раздел','Попыток','Первый','Последний','Лучший','Рост, п. п.','За IV до','СОР до','СОР после'];
+function fields(x){return [x.label,x.room,chapters[x.sec],x.list.length,x.first+'%',x.last+'%',x.best+'%',x.gain,x.bonus??'—',x.sec===4?(originalMarks.get(x.id)??''):'',x.sec===4?(afterSor(originalMarks.get(x.id),x.bonus)??''):'']}
 function render(){
  const pupils=people.filter(p=>!!p.archived===$('archive').checked).filter(p=>(!$('classFilter').value||p.room===$('classFilter').value)&&p.label.toLowerCase().includes($('search').value.toLowerCase()));
  $('roster').innerHTML=table(['Ученик','Класс','Код','Статус'],pupils.map(p=>[esc(p.label),esc(p.room),p.archived?'—':'<button class="alt" onclick="replaceCode('+p.id+')">Заменить</button>','<button class="alt" onclick="archivePupil('+p.id+')">'+(p.archived?'Восстановить':'В архив')+'</button>']));
@@ -118,11 +133,11 @@ function render(){
  rows=[...groups.values()].map(g=>{
  const first=g.list[0].pct,last=g.list.at(-1).pct,best=Math.max(...g.list.map(r=>r.pct)),gain=best-first;
  g.list.at(-1).scores.forEach((s,i)=>{const k=chapters[g.sec].split(' ')[0]+' · '+labels[g.sec][i];const a=errors[k]??={n:0,e:0};a.n+=6;a.e+=6-s});
- return {...g,first,last,best,gain,bonus:best===100?3:best>=80?2:best>=60?1:0}
+ return {...g,first,last,best,gain,bonus:g.sec===4?densityBonus(Math.max(...g.list.map(r=>r.total))):null}
  }).sort((a,b)=>b.list.at(-1).finished-a.list.at(-1).finished);
  const active=new Set(rows.map(x=>x.id));
  $('stats').innerHTML=[['Прошли',active.size+' / '+pupils.length],['Попытки',rows.reduce((n,x)=>n+x.list.length,0)],['Улучшили',new Set(rows.filter(x=>x.gain>0).map(x=>x.id)).size]].map(([label,v])=>'<div>'+label+'<strong>'+v+'</strong></div>').join('');
- $('summary').innerHTML=(rows.length?table(heads,rows.map((x,i)=>['<button class="alt" onclick="detail('+i+')">'+esc(x.label)+'</button>',...fields(x).slice(1,7).map(esc),'<b>+'+x.gain+(x.gain>=20?' ★':'')+'</b>','+'+x.bonus])):'<p>Завершённых попыток пока нет.</p>')+'<p class="muted">'+pupils.filter(p=>!active.has(p.id)).map(p=>esc(p.label+' · '+p.room)).join(', ').replace(/^(.+)/,'Пока без результата — $1')+'</p>';
+ $('summary').innerHTML=(rows.length?table([...heads.slice(0,9),'СОР до → после'],rows.map((x,i)=>['<button class="alt" onclick="detail('+i+')">'+esc(x.label)+'</button>',...fields(x).slice(1,7).map(esc),'<b>+'+x.gain+(x.gain>=20?' ★':'')+'</b>',x.sec===4?'+'+x.bonus:'—',x.sec===4?sorInput(x.id,x.bonus):'—'])):'<p>Завершённых попыток пока нет.</p>')+'<p class="muted">'+pupils.filter(p=>!active.has(p.id)).map(p=>esc(p.label+' · '+p.room)).join(', ').replace(/^(.+)/,'Пока без результата — $1')+'</p>';
  $('topics').innerHTML=Object.entries(errors).sort((a,b)=>b[1].e/b[1].n-a[1].e/a[1].n).map(([k,a])=>'<p>'+esc(k)+'<br><progress value="'+a.e+'" max="'+a.n+'"></progress> '+a.e+' / '+a.n+' ('+Math.round(a.e/a.n*100)+'%)</p>').join('')||'Нет данных'
 }
 for(const id of ['classFilter','chapter','search','archive'])$(id).oninput=render;
