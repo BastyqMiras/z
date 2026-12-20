@@ -8,6 +8,7 @@ const nameOf=s=>String(s||'').normalize('NFC').trim().replace(/\s+/gu,' ');
 const setup=[
  'CREATE TABLE IF NOT EXISTS classrooms(room TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL)',
  'CREATE TABLE IF NOT EXISTS pupils(id INTEGER PRIMARY KEY, archived INTEGER DEFAULT 0, label TEXT NOT NULL, room TEXT NOT NULL, code TEXT UNIQUE NOT NULL, UNIQUE(room,label))',
+ 'CREATE TABLE IF NOT EXISTS roster(pid INTEGER PRIMARY KEY REFERENCES pupils(id))',
  'CREATE TABLE IF NOT EXISTS runs(ticket TEXT PRIMARY KEY,pid INTEGER NOT NULL REFERENCES pupils(id),sec INTEGER,seed INTEGER,started INTEGER,finished INTEGER,scores TEXT)',
  'CREATE INDEX IF NOT EXISTS history ON runs(finished,pid)',
  'CREATE INDEX IF NOT EXISTS pending ON runs(pid,started)'
@@ -41,10 +42,13 @@ async function api(req,db,path){
    return reply((await sql('SELECT room,code FROM classrooms ORDER BY room').all()).results);
   }
   if(path.endsWith('/add')){
-   const {room,names}=b;
+   const room=roomOf(b.room),names=b.names;
    if(!/^[\p{L}\d][\p{L}\d -]{0,14}$/u.test(room||'')||!Array.isArray(names)||!names.length||names.length>60||names.some(n=>typeof n!=='string'||!/^\p{L}[\p{L}\p{M}\d .’'_-]{0,69}$/u.test(n)))return bad();
-   const list=names.map(label=>({label,code:code()}));
+   const previous=(await sql('SELECT label FROM pupils WHERE room=?',room).all()).results;
+   const key=n=>nameOf(n).toLowerCase();
+   const list=names.map(n=>({label:previous.find(x=>key(x.label)===key(n))?.label||nameOf(n),code:code()}));
    const result=await db.batch(list.map(x=>sql('INSERT OR IGNORE INTO pupils(room,label,code) VALUES(?,?,?)',room,x.label,x.code)));
+   await db.batch(list.map(x=>sql('INSERT OR IGNORE INTO roster(pid) SELECT id FROM pupils WHERE room=? AND label=?',room,x.label)));
    return reply(list.filter((x,i)=>result[i].meta.changes));
   }
   if(path.endsWith('/archive')){
@@ -63,6 +67,20 @@ async function api(req,db,path){
   }
   return bad(404);
  }
+ if(path==='/api/roster'){
+  if(typeof b.code!=='string'||!/^[A-Z2-9]{8}$/.test(b.code)||typeof b.room!=='string')return bad(403);
+  const group=await sql('SELECT room FROM classrooms WHERE code=?',b.code).first();
+  if(!group||(roomOf(b.room)&&roomOf(b.room)!==group.room))return bad(403);
+  const rows=(await sql('SELECT id,label FROM pupils JOIN roster ON pid=id WHERE room=? AND archived=0 ORDER BY label',group.room).all()).results;
+  const shorts=rows.map(r=>{const [family,...rest]=nameOf(r.label).split(' ');return [family,rest.join(' ')]});
+  const pupils=rows.map((r,i)=>{
+   const [family,name]=shorts[i];
+   let k=1;
+   while(k<name.length&&shorts.some(([f,n],j)=>i!==j&&f.toLowerCase()===family.toLowerCase()&&n.toLowerCase().slice(0,k)===name.toLowerCase().slice(0,k)))k++;
+   return {id:r.id,label:family+(name?' '+name.slice(0,k)+(k<name.length?'.':''):'')};
+  });
+  return reply({room:group.room,pupils})
+ }
  if(path==='/api/start'){
   if(![1,2,4,5].includes(b.sec)||typeof b.code!=='string'||typeof b.room!=='string')return bad();
   const shared=/^[A-Z2-9]{8}$/.test(b.code);
@@ -70,18 +88,8 @@ async function api(req,db,path){
   if(shared){
    const group=await sql('SELECT room FROM classrooms WHERE code=?',b.code).first();
    if(!group||(roomOf(b.room)&&roomOf(b.room)!==group.room))return bad(403);
-   const label=nameOf(b.label);
-   if(typeof b.label!=='string'||! /^\p{L}[\p{L}\p{M}\d .’'_-]{1,69}$/u.test(label))return bad(422);
-   const key=label.toLowerCase();
-   const existing=(await db.batch([sql('SELECT id,room,label,archived FROM pupils WHERE room=?',group.room)]))[0].results;
-   p=existing.find(x=>nameOf(x.label).toLowerCase()===key);
-   if(p?.archived)return bad(403);
-   if(!p){
-    if(existing.filter(x=>!x.archived).length>=100)return bad(429);
-    const canonical=key.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase());
-    await sql('INSERT OR IGNORE INTO pupils(room,label,code) VALUES(?,?,?)',group.room,canonical,code()).run();
-    p=await sql('SELECT id FROM pupils WHERE room=? AND label=? AND archived=0',group.room,canonical).first();
-   }
+   if(!Number.isSafeInteger(b.pid))return bad(403);
+   p=await sql('SELECT id FROM pupils JOIN roster ON pid=id WHERE id=? AND room=? AND archived=0',b.pid,group.room).first();
   }else{
    if(!/^\w{12}$/.test(b.code))return bad();
    p=await sql('SELECT id FROM pupils WHERE code=? AND room=? AND archived=0',b.code,b.room).first();

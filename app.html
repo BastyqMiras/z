@@ -97,7 +97,7 @@ svg{max-width:100%;height:auto;margin:8px auto 18px!important}
 .card button.g[id^=choice]{min-height:48px;font-size:1.05rem;padding:10px 14px}
 .card button:focus-visible{outline:3px solid #113674;outline-offset:3px}
 @media(max-width:420px){.card .q{margin:16px 0}.card .lang{margin-bottom:14px}}
-.results-card details{margin:8px 0}.results-card summary{font-size:1rem}.q table{font-size:1rem}.question-card input[type=text]{max-width:65%}.results-card h3{margin:14px 0}.results-card .ex{font-weight:700}.student{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}.student input[type=text]{width:100%;min-width:0;padding:10px;font-size:1rem}@media(max-width:520px){.student{grid-template-columns:1fr}.home-card .s{font-size:.94rem}}#studentCode{letter-spacing:0.04em}#studentCode::placeholder{letter-spacing:normal}</style></head><body><div class="w"><div id="app"></div></div><script>
+.results-card details{margin:8px 0}.results-card summary{font-size:1rem}.q table{font-size:1rem}.question-card input[type=text]{max-width:65%}.results-card h3{margin:14px 0}.results-card .ex{font-weight:700}.student{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}.student input[type=text]{width:100%;min-width:0;padding:10px;font-size:1rem}@media(max-width:520px){.student{grid-template-columns:1fr}.home-card .s{font-size:.94rem}}#studentCode{letter-spacing:0.04em}#studentCode::placeholder{letter-spacing:normal}#choose[hidden],#pupil[hidden]{display:none!important}#choose{width:100%;margin-top:12px}.home-card p[hidden]{display:none!important}</style></head><body><div class="w"><div id="app"></div></div><script>
 let randomQuiz=Math.random;
 const BONUS=[[60,1],[80,2],[100,3]]; // [процент выполнения, бонусные баллы] — измените под себя
 let L='ru',S=null;
@@ -144,11 +144,13 @@ function atxt2(q){return q.b==3&&q.sub=='rec'?`(${fmt(q.V)} ± ${fmt(q.cd/2)})`:
 function expl2(q){const t=T2[L];if(q.b==3){const c=`${t.cd} = (${q.lo+10} − ${q.lo}) / ${10/q.cd} = ${fmt(q.cd)}`;return q.sub=='cd'?c:q.sub=='v'?`${c}; V = ${q.V}`:`${c}; ΔV = ½ · ${t.cd} = ${fmt(q.cd/2)}; V = (${q.V} ± ${fmt(q.cd/2)})`}
 const d=`${q.V2} − ${q.V1} = ${q.n*q.vb}`;return q.sub=='vol'?`V = ${d} мл = ${q.vb} см³`:q.sub=='one'?`(${d}) / ${q.n} = ${q.vb} см³`:`V = ${d} мл = ${q.vb} см³; 1 см³ = 0,000001 м³; ${q.vb} · 0,000001 = ${fmt(q.ans)} м³`}
 const $=id=>document.getElementById(id),app=()=>$('app');
-function setLang(l){document.documentElement.lang=l==='kz'?'kk':'ru';const view=S&&S.view,values=(view==='question'||view==='learningTask')?[0,1].map(j=>$('i'+j)?$('i'+j).value:''):null,answered=view==='question'?!!(S.d&&S.d[S.i]):view==='learningTask'&&!!S.learnAnswered;L=l;if(!S){const ids=['nm','room','studentCode'],v=ids.map(id=>$(id).value),h=$('hn').checked;home();ids.forEach((id,i)=>$(id).value=v[i]);$('hn').checked=h;return}switch(view){case 'diagnostic':diagnostic();break;case 'lesson':showLesson();break;case 'learningTask':showLearningTask(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});break;case 'learningResults':learningResults();break;case 'results':fin();break;default:show();if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});if(S.qs[S.i]?.options&&values?.[0])pk($('choice'+values[0]),values[0]);if(answered)restoreAnsweredQuestion()}}
+function setLang(l){document.documentElement.lang=l==='kz'?'kk':'ru';const view=S&&S.view,values=(view==='question'||view==='learningTask')?[0,1].map(j=>$('i'+j)?$('i'+j).value:''):null,answered=view==='question'?!!(S.d&&S.d[S.i]):view==='learningTask'&&!!S.learnAnswered;L=l;if(!S){const before=$('pupil'),ids=['nm','room','studentCode'],v=ids.map(id=>$(id).value),h=$('hn').checked;home();ids.forEach((id,i)=>$(id).value=v[i]);$('hn').checked=h;resetRoster();if(!before.hidden){const v=before.value;for(const o of before.options)$('pupil').add(new Option(o.text,o.value));$('pupil').options[0].text=tr45('Выбери свою фамилию|Өз тегіңді таңда');$('pupil').value=v;$('pupil').hidden=false;$('choose').hidden=true}return}switch(view){case 'diagnostic':diagnostic();break;case 'lesson':showLesson();break;case 'learningTask':showLearningTask(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});break;case 'learningResults':learningResults();break;case 'results':fin();break;default:show();if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});if(S.qs[S.i]?.options&&values?.[0])pk($('choice'+values[0]),values[0]);if(answered)restoreAnsweredQuestion()}}
 const lb=()=>`<div class="lang"><button class="g" aria-pressed="${L==='ru'}" onclick="setLang('ru')">РУС</button><button class="g" aria-pressed="${L==='kz'}" onclick="setLang('kz')">ҚАЗ</button></div>`;
-function home(){document.documentElement.lang=L==='kz'?'kk':'ru';const link=new URLSearchParams(location.search),room=link.get('class')||'';const t=T[L];S=null;account=null;app().innerHTML=`<div class="card home-card">${lb()}<h2>📏 ${t.t}</h2><p><input type="text" id="nm" maxlength="70" autocomplete="off" placeholder="${t.nm}" style="width:100%;max-width:100%"></p>
-<div class="student"><input id="room" value="${/^[\p{L}\d]{1,15}$/u.test(room)?room:''}" type="text" autocomplete="off" maxlength="15" placeholder="${tr45('Класс|Сынып')}"><input id="studentCode" type="text" autocomplete="off" maxlength="20" placeholder="${tr45('Код класса / личный|Сынып коды / жеке код')}"></div>
-<p class="s">${tr45('Введи фамилию и имя, затем код класса. Пиши имя одинаково при каждой попытке. Учитель увидит имя и результат. Без класса и кода можно заниматься самостоятельно.|Тегің мен атыңды, содан кейін сынып кодын енгіз. Әр жолы тегің мен атыңды бірдей жаз. Мұғалім аты-жөнің мен нәтижеңді көреді. Өз бетіңше жаттығу үшін сынып пен кодты енгізбе.')}</p>
+function home(){document.documentElement.lang=L==='kz'?'kk':'ru';const link=new URLSearchParams(location.search),room=link.get('class')||'';const t=T[L];S=null;account=null;app().innerHTML=`<div class="card home-card">${lb()}<h2>📏 ${t.t}</h2><p hidden><input type="text" id="nm" maxlength="70" autocomplete="off" placeholder="${t.nm}" style="width:100%;max-width:100%"></p>
+<div class="student"><input id="room" oninput="resetRoster()" value="${/^[\p{L}\d]{1,15}$/u.test(room)?room:''}" type="text" autocomplete="off" maxlength="15" placeholder="${tr45('Класс|Сынып')}"><input id="studentCode" oninput="resetRoster()" onkeydown="if(event.key==='Enter')getRoster()" type="text" autocomplete="off" maxlength="20" placeholder="${tr45('Код класса / личный|Сынып коды / жеке код')}"></div>
+<button id="choose" onclick="getRoster()">${tr45('Открыть список класса|Сынып тізімін ашу')}</button>
+<p class="s" id="info" role="status">${tr45('Введи код класса и выбери свою фамилию. Для самостоятельной тренировки оставь оба поля пустыми.|Сынып кодын енгізіп, тізімнен өз тегіңді таңда. Өз бетіңше жаттығу үшін екі өрісті де бос қалдыр.')}</p>
+<select id="pupil" hidden aria-label="${tr45('Выбери фамилию|Тегіңді таңда')}" style="width:100%;padding:14px;border-radius:12px;font:inherit;background:white;color:#13233c;border:2px solid #476189"></select>
 <p><label><input type="checkbox" id="hn" checked> ${t.hn}</label></p><p class="s">${t.tip} · v3</p><button onclick="start(1)">${T3[L].sec1}</button><button onclick="start(2)">${T3[L].sec2}</button>
 <button onclick="start(4)">${tr45("IV · Плотность · 36|IV · Тығыздық · 36")}</button><button onclick="start(5)">${tr45("V · Взаимодействие тел · 36|V · Денелердің өзара әрекеттесуі · 36")}</button>
 <details style="margin-top:12px"><summary>${t.ch}</summary><table>${t.sh.map(s=>`<tr><td>${s}</td></tr>`).join('')}</table></details><p style="text-align:center"><a href="/teacher">${tr45('Кабинет учителя|Мұғалім кабинеті')}</a></p></div>`}
@@ -361,17 +363,43 @@ async function callQuiz(path,body){
  if(!r.ok)throw Error(r.status);
  return r.json()
 }
+function resetRoster(){
+ $('pupil').hidden=true;$('pupil').replaceChildren();$('info').textContent='';
+ $('choose').hidden=$('studentCode').value.replace(/[\s-]/g,'').length===12;
+ if($('choose').hidden)$('info').textContent=tr45('Личный код. Укажи класс и выбери раздел.|Жеке код. Сыныбыңды енгізіп, бөлімді таңда.')
+}
+function credentials(){return {room:$('room').value.trim().toUpperCase(),code:$('studentCode').value.toUpperCase().replace(/[\s-]/g,'')}}
+async function getRoster(){
+ const fields=credentials(),list=$('pupil'),info=$('info');resetRoster();
+ if(fields.code.length!==8){info.textContent=tr45('Введи 8 символов кода класса.|Сынып кодының 8 таңбасын енгіз.');return}
+ info.textContent=tr45('Загрузка…|Жүктелуде…');
+ try{
+  const data=await callQuiz('roster',fields);
+  if(list!==$('pupil')||JSON.stringify(fields)!==JSON.stringify(credentials()))return;
+  $('room').value=data.room;
+  if(!data.pupils.length){info.textContent=tr45('Список пока пуст. Сообщи учителю.|Тізім әзірге бос. Мұғалімге хабарла.');return}
+  list.add(new Option(tr45('Выбери свою фамилию|Өз тегіңді таңда'),''));
+  for(const p of data.pupils)list.add(new Option(p.label,p.id));
+  list.hidden=false;$('choose').hidden=true;
+  info.textContent=tr45('Выбери себя и раздел. Результат получит учитель.|Өз тегіңді және бөлімді таңда. Нәтиже мұғалімге жіберіледі.');
+  list.focus()
+ }catch{info.textContent=tr45('Проверь класс, код и подключение к интернету.|Сыныпты, кодты және интернет байланысын тексер.')}
+}
 async function start(sec,prev=null){
  if(starting)return;
- const n=prev?prev.name:$('nm').value.trim();
- if(!n){alert(T[L].nn);return}
  const hints=prev?prev.hints:$('hn').checked;
- const auth=prev?account:{code:$('studentCode').value.toUpperCase().replace(/[\s-]/g,''),room:$('room').value.trim().toUpperCase()};
+ const auth=prev?account:credentials();
+ if(!prev&&auth.code.length===8){
+  if($('pupil').hidden)return getRoster();
+  if(!$('pupil').value){$('pupil').focus();return}
+  auth.pid=Number($('pupil').value);
+ }
+ const n=prev?prev.name:auth.pid?$('pupil').selectedOptions[0].textContent:auth.code?tr45('Личный код|Жеке код'):tr45('Тренировка|Жаттығу');
  const tracked=!!(auth?.room||auth?.code);
  if(tracked&&(!auth.code||(!auth.room&&auth.code.length!==8))){alert(tr45('Введи код класса или укажи класс и личный код.|Сынып кодын енгіз немесе сыныбыңды және жеке кодыңды жаз.'));return}
  starting=true;
  try{
-  const run=tracked?await callQuiz('start',{...auth,sec,...(auth.code.length===8?{label:n}:{})}):{};
+  const run=tracked?await callQuiz('start',{...auth,sec}):{};
   account=tracked?auth:null;
   S={sec,name:n,hints,ticket:run.ticket,answers:[],qs:makeQuiz(sec,run.seed),i:0,sc:Array(({1:5,2:4,4:6,5:6})[sec]).fill(0),view:'question'};
   if(prev){S.first=prev.first||prev.sc.slice();S.round=(prev.round||1)+1}
