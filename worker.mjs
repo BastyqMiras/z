@@ -5,6 +5,7 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 const bad=(s=400)=>reply({error:s},s);
 const roomOf=s=>String(s||'').normalize('NFC').toUpperCase().replace(/[\s-]/gu,'').replace(/^(\d+)A$/,'$1А').replace(/^(\d+)B$/,'$1В');
 const nameOf=s=>String(s||'').normalize('NFC').trim().replace(/\s+/gu,' ');
+const classLifetime=30*86400000;
 const setup=[
  'CREATE TABLE IF NOT EXISTS classrooms(room TEXT PRIMARY KEY,code TEXT UNIQUE NOT NULL)',
  'CREATE TABLE IF NOT EXISTS pupils(id INTEGER PRIMARY KEY, archived INTEGER DEFAULT 0, label TEXT NOT NULL, room TEXT NOT NULL, code TEXT UNIQUE NOT NULL, UNIQUE(room,label))',
@@ -26,7 +27,7 @@ async function api(req,db,path){
   if(!/^Bearer [\w-]{43}$/.test(token)||await hash(token.slice(7))!==keyHash)return bad(401);
   if(path.endsWith('/init')){
    await db.batch(setup.map(s=>sql(s)));
-   await sql('DELETE FROM runs WHERE finished IS NULL AND started<?',Date.now()-86400000).run();
+   await sql('DELETE FROM runs WHERE finished IS NULL AND started < CASE WHEN substr(ticket,1,1)=\'g\' THEN ? ELSE ? END',Date.now()-classLifetime,Date.now()-86400000).run();
    return reply({ok:true});
   }
   if(path.endsWith('/rooms')){
@@ -71,14 +72,14 @@ async function api(req,db,path){
   if(typeof b.code!=='string'||!/^[A-Z2-9]{8}$/.test(b.code)||typeof b.room!=='string')return bad(403);
   const group=await sql('SELECT room FROM classrooms WHERE code=?',b.code).first();
   if(!group||(roomOf(b.room)&&roomOf(b.room)!==group.room))return bad(403);
-  const rows=(await sql('SELECT id,label FROM pupils JOIN roster ON pid=id WHERE room=? AND archived=0 ORDER BY label',group.room).all()).results;
+  const rows=(await sql('SELECT id,label,pupils.code FROM pupils JOIN roster ON pid=id WHERE room=? AND archived=0 ORDER BY label',group.room).all()).results;
   const shorts=rows.map(r=>{const [family,...rest]=nameOf(r.label).split(' ');return [family,rest.join(' ')]});
-  const pupils=rows.map((r,i)=>{
+  const pupils=await Promise.all(rows.map(async(r,i)=>{
    const [family,name]=shorts[i];
    let k=1;
    while(k<name.length&&shorts.some(([f,n],j)=>i!==j&&f.toLowerCase()===family.toLowerCase()&&n.toLowerCase().slice(0,k)===name.toLowerCase().slice(0,k)))k++;
-   return {id:r.id,label:family+(name?' '+name.slice(0,k)+(k<name.length?'.':''):'')};
-  });
+   return {id:r.id,slot:(await hash("practice:"+r.code)).slice(0,32),label:family+(name?' '+name.slice(0,k)+(k<name.length?'.':''):'')};
+  }));
   return reply({room:group.room,pupils})
  }
  if(path==='/api/start'){
@@ -96,22 +97,40 @@ async function api(req,db,path){
   }
   if(!p)return bad(403);
   const now=Date.now(),uuid=crypto.randomUUID(),ticket=shared?'g'+uuid.slice(1):uuid,seed=crypto.getRandomValues(new Uint32Array(1))[0];
+  // A reference alone cannot submit work. Recheck class, membership and section first.
+  if(b.resume){
+   if(!shared||typeof b.resume!=='string'||!/^[a-f0-9]{64}$/.test(b.resume)||!Number.isInteger(b.seed))return bad();
+   const candidates=await sql("SELECT ticket,seed,started,finished,scores FROM runs WHERE pid=? AND sec=? AND seed=? AND substr(ticket,1,1)='g'",p.id,b.sec,b.seed).all();
+   for(const run of candidates.results){
+    if(await hash(run.ticket)!==b.resume)continue;
+    if(run.finished)return reply({finished:true,scores:JSON.parse(run.scores)});
+    if(now-run.started>classLifetime)return bad(410);
+    if(b.restart===true){
+     const changed=await sql('UPDATE runs SET ticket=?,started=?,seed=? WHERE ticket=? AND finished IS NULL',ticket,now,seed,run.ticket).run();
+     if(!changed.meta.changes)return bad(409);
+     return reply({ticket,seed,ref:await hash(ticket)});
+    }
+    return reply({ticket:run.ticket,seed:run.seed,ref:b.resume});
+   }
+   return bad(410)
+  }
   const count=await sql('SELECT count(*) AS n FROM runs WHERE pid=? AND started>?',p.id,now-3600000).first();
   if(count.n>=60)return bad(429);
   await sql('INSERT INTO runs(ticket,pid,sec,seed,started) VALUES(?,?,?,?,?)',ticket,p.id,b.sec,seed,now).run();
-  return reply({ticket,seed});
+  return reply(shared?{ticket,seed,ref:await hash(ticket)}:{ticket,seed});
  }
  if(path==='/api/finish'){
   if(typeof b.ticket!=='string'||b.ticket.length!==36)return bad();
   const r=await sql('SELECT * FROM runs WHERE ticket=?',b.ticket).first();
-  if(!r||Date.now()-r.started>86400000)return bad(403);
+  if(!r)return bad(403);
   if(r.finished)return reply({scores:JSON.parse(r.scores)});
+  if(Date.now()-r.started>(r.ticket.startsWith('g')?classLifetime:86400000))return bad(403);
   if(!Array.isArray(b.answers)||b.answers.some(v=>!Array.isArray(v)||v.length!==2||v.some(x=>typeof x!=='string'||x.length>150)))return bad();
   const scores=grade(r.sec,r.seed,b.answers);
   if(!scores)return bad();
   await sql('UPDATE runs SET scores=?,finished=? WHERE ticket=? AND finished IS NULL',JSON.stringify(scores),Date.now(),b.ticket).run();
   const saved=await sql('SELECT scores FROM runs WHERE ticket=?',b.ticket).first();
-  return reply({scores:JSON.parse(saved.scores)});
+  return saved?reply({scores:JSON.parse(saved.scores)}):bad(409);
  }
  return bad(404)
 }

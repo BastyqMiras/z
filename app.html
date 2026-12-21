@@ -144,7 +144,7 @@ function atxt2(q){return q.b==3&&q.sub=='rec'?`(${fmt(q.V)} ± ${fmt(q.cd/2)})`:
 function expl2(q){const t=T2[L];if(q.b==3){const c=`${t.cd} = (${q.lo+10} − ${q.lo}) / ${10/q.cd} = ${fmt(q.cd)}`;return q.sub=='cd'?c:q.sub=='v'?`${c}; V = ${q.V}`:`${c}; ΔV = ½ · ${t.cd} = ${fmt(q.cd/2)}; V = (${q.V} ± ${fmt(q.cd/2)})`}
 const d=`${q.V2} − ${q.V1} = ${q.n*q.vb}`;return q.sub=='vol'?`V = ${d} мл = ${q.vb} см³`:q.sub=='one'?`(${d}) / ${q.n} = ${q.vb} см³`:`V = ${d} мл = ${q.vb} см³; 1 см³ = 0,000001 м³; ${q.vb} · 0,000001 = ${fmt(q.ans)} м³`}
 const $=id=>document.getElementById(id),app=()=>$('app');
-function setLang(l){document.documentElement.lang=l==='kz'?'kk':'ru';const view=S&&S.view,values=(view==='question'||view==='learningTask')?[0,1].map(j=>$('i'+j)?$('i'+j).value:''):null,answered=view==='question'?!!(S.d&&S.d[S.i]):view==='learningTask'&&!!S.learnAnswered;L=l;if(!S){const before=$('pupil'),ids=['nm','room','studentCode'],v=ids.map(id=>$(id).value),h=$('hn').checked;home();ids.forEach((id,i)=>$(id).value=v[i]);$('hn').checked=h;resetRoster();if(!before.hidden){const v=before.value;for(const o of before.options)$('pupil').add(new Option(o.text,o.value));$('pupil').options[0].text=tr45('Выбери свою фамилию|Өз тегіңді таңда');$('pupil').value=v;$('pupil').hidden=false;$('choose').hidden=true}return}switch(view){case 'diagnostic':diagnostic();break;case 'lesson':showLesson();break;case 'learningTask':showLearningTask(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});break;case 'learningResults':learningResults();break;case 'results':fin();break;default:show(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});if(S.qs[S.i]?.options&&values?.[0])pk($('choice'+values[0]),values[0]);if(answered)restoreAnsweredQuestion();saveDraft()}}
+function setLang(l){document.documentElement.lang=l==='kz'?'kk':'ru';const view=S&&S.view,values=(view==='question'||view==='learningTask')?[0,1].map(j=>$('i'+j)?$('i'+j).value:''):null,answered=view==='question'?!!(S.d&&S.d[S.i]):view==='learningTask'&&!!S.learnAnswered;L=l;if(!S){const before=$('pupil'),ids=['nm','room','studentCode'],v=ids.map(id=>$(id).value),h=$('hn').checked;home();ids.forEach((id,i)=>$(id).value=v[i]);$('hn').checked=h;resetRoster();if(!before.hidden){const v=before.value;for(const o of before.options)$('pupil').add(o.cloneNode(true));$('pupil').options[0].text=tr45('Выбери свою фамилию|Өз тегіңді таңда');$('pupil').value=v;$('pupil').hidden=false;$('choose').hidden=true;listDrafts()}return}switch(view){case 'diagnostic':diagnostic();break;case 'lesson':showLesson();break;case 'learningTask':showLearningTask(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});break;case 'learningResults':learningResults();break;case 'results':fin();break;default:show(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});if((S.qs[S.i]?.options||S.qs[S.i]?.ch)&&values?.[0]){const b=Array.from($('i0').nextElementSibling.children).find(x=>x.dataset.answer===values[0]);if(b)pk(b,values[0])}if(answered)restoreAnsweredQuestion();saveDraft()}}
 const lb=()=>`<div class="lang"><button class="g" aria-pressed="${L==='ru'}" onclick="setLang('ru')">РУС</button><button class="g" aria-pressed="${L==='kz'}" onclick="setLang('kz')">ҚАЗ</button></div>`;
 // Bump this version if the question generator or its random draw order changes.
 const draftKey=sec=>'physics7.practice.v1.'+sec;
@@ -166,6 +166,7 @@ function forgetDraft(sec){
  try{localStorage.removeItem(draftKey(sec))}catch{}
 }
 function saveDraft(){
+ if(S?.classKey)return saveClassDraft(S);
  if(!S||S.seedLocal==null||S.ticket||account||S.view!=='question')return;
  const {sec,seedLocal:seed,i:index,hints,round=1,first}=S;
  const checked=!!S.d?.[index];
@@ -215,7 +216,7 @@ function home(){document.documentElement.lang=L==='kz'?'kk':'ru';const link=new 
 <div class="student"><input id="room" oninput="resetRoster()" value="${/^[\p{L}\d]{1,15}$/u.test(room)?room:''}" type="text" autocomplete="off" maxlength="15" placeholder="${tr45('Класс|Сынып')}"><input id="studentCode" oninput="resetRoster()" onkeydown="if(event.key==='Enter')getRoster()" type="text" autocomplete="off" maxlength="20" placeholder="${tr45('Код класса / личный|Сынып коды / жеке код')}"></div>
 <button id="choose" onclick="getRoster()">${tr45('Открыть список класса|Сынып тізімін ашу')}</button>
 <p class="s" id="info" role="status">${tr45('Введи код класса и выбери свою фамилию. Для самостоятельной тренировки оставь оба поля пустыми.|Сынып кодын енгізіп, тізімнен өз тегіңді таңда. Өз бетіңше жаттығу үшін екі өрісті де бос қалдыр.')}</p>
-<select id="pupil" hidden aria-label="${tr45('Выбери фамилию|Тегіңді таңда')}" style="width:100%;padding:14px;border-radius:12px;font:inherit;background:white;color:#13233c;border:2px solid #476189"></select>
+<select id="pupil" onchange="listDrafts()" hidden aria-label="${tr45('Выбери фамилию|Тегіңді таңда')}" style="width:100%;padding:14px;border-radius:12px;font:inherit;background:white;color:#13233c;border:2px solid #476189"></select><div id="classDrafts"></div>
 <p><label><input type="checkbox" id="hn" checked> ${t.hn}</label></p><p class="s">${t.tip} · v3</p><button onclick="start(1)">${T3[L].sec1}</button><button onclick="start(2)">${T3[L].sec2}</button>
 <button onclick="start(4)">${tr45("IV · Плотность · 36|IV · Тығыздық · 36")}</button><button onclick="start(5)">${tr45("V · Взаимодействие тел · 36|V · Денелердің өзара әрекеттесуі · 36")}</button>
 <p class="s">${tr45('Доработка СОР · Только «Плотность» (IV). Лучший результат из 36 заданий. 26–28 верных ответов дают +1, 29–32 дают +2, 33–36 дают +3. Максимум после доработки — 14/15.|БЖБ бойынша қосымша жұмыс · Тек «Тығыздық» (IV). 36 тапсырма бойынша ең жақсы нәтиже есепке алынады. 26–28 дұрыс жауапқа +1, 29–32 жауапқа +2, 33–36 жауапқа +3. Қосымша жұмыстан кейін ең көбі 14/15.')}</p><details style="margin-top:12px"><summary>${t.ch}</summary><table>${t.sh.map(s=>`<tr><td>${s}</td></tr>`).join('')}</table></details><p style="text-align:center"><a href="/teacher">${tr45('Кабинет учителя|Мұғалім кабинеті')}</a></p></div>`}
@@ -428,7 +429,73 @@ async function callQuiz(path,body){
  if(!r.ok)throw Error(r.status);
  return r.json()
 }
+// Only the current browser holds the answer history. No names, codes or submit tickets.
+const classLengths={1:30,2:24,4:36,5:36};
+const classKey=(slot,sec)=>'physics7.class.v1.'+slot+'.'+sec;
+function readClassDraft(key,sec){
+ try{
+  const d=JSON.parse(localStorage.getItem(key)),count=classLengths[sec];
+  const pair=x=>Array.isArray(x)&&x.length===2&&x.every(s=>typeof s==='string'&&s.length<=150);
+  if(!d||!count||!/^[a-f0-9]{64}$/.test(d.ref)||!Number.isInteger(d.seed)||
+   !Number.isInteger(d.index)||d.index<0||d.index>count||!pair(d.input)||
+   !Array.isArray(d.answers)||!d.answers.every(pair)||d.answers.length>count||
+   ![d.index,d.index+1].includes(d.answers.length)||
+   !Number.isInteger(d.round)||d.round<1||typeof d.hints!=='boolean'||
+   (d.first!=null&&(!Array.isArray(d.first)||d.first.length!==count/6||
+   !d.first.every(x=>Number.isInteger(x)&&x>=0&&x<=6))))return null;
+  return d
+ }catch{return null}
+}
+function removeClassDraft(key,sec,ref){
+ try{if(readClassDraft(key,sec)?.ref===ref)localStorage.removeItem(key)}catch{}
+}
+function saveClassDraft(s){
+ if(!s?.classKey||s.saved||s.view!=='question')return;
+ const {classKey:key,ref,seed,i:index,hints,answers,round=1,first}=s;
+ const input=[0,1].map(i=>($('i'+i)?.value||'').slice(0,150));
+ try{
+  const old=readClassDraft(key,s.sec);
+  if(s.written&&(!old||old.ref!==ref||old.index>index||old.answers.length>answers.length))return;
+  localStorage.setItem(key,JSON.stringify({ref,seed,index,hints,answers,input,round,first}));
+  s.written=true
+ }catch{
+  if($('bt')&&!$('storageWarning'))$('bt').insertAdjacentHTML('beforebegin','<p id="storageWarning" class="no">'+tr45('Не удалось сохранить на устройстве. Не закрывай страницу.|Құрылғыға сақтау мүмкін болмады. Бетті жаппа.')+'</p>')
+ }
+}
+function listDrafts(){
+ const slot=$('pupil').selectedOptions[0]?.dataset.slot;
+ const names={1:T3[L].sec1,2:T3[L].sec2,4:tr45('IV · Плотность|IV · Тығыздық'),5:tr45('V · Взаимодействие тел|V · Денелердің өзара әрекеттесуі')};
+ $('classDrafts').innerHTML=slot?[1,2,4,5].map(sec=>{
+  const d=readClassDraft(classKey(slot,sec),sec);
+  if(!d)return '';
+  const pending=d.index===classLengths[sec];
+  return `<section class="draft"><b>${names[sec]} · ${Math.min(d.index+1,classLengths[sec])}/${classLengths[sec]}</b>
+  <div class="s">${pending?tr45('Нужно подтвердить отправку|Жіберуді растау қажет'):tr45('Незавершённая попытка с кодом класса|Сынып кодымен басталған аяқталмаған жұмыс')}</div>
+  <button onclick="start(${sec})">${tr45('Продолжить|Жалғастыру')}</button>
+  ${pending?'':'<button class="g" onclick="start('+sec+',null,false,true)">'+tr45('Начать заново|Қайта бастау')+'</button>'}</section>`
+ }).join(''):''
+}
+function restoreClassDraft(d){
+ const s=S;
+ s.hints=d.hints;s.round=d.round;s.first=d.first;s.i=d.index;s.answers=d.answers;s.d={};
+ d.answers.forEach((v,i)=>{
+  const q=s.qs[i],ok=markQuiz(q,v);
+  if(ok)s.sc[bi(q)]++;
+  s.d[i]=q.prompt&&!ok?2:1;
+  if(i===s.i){s.lastOk=ok;s.lastV=v}
+ });
+ if(s.i===s.qs.length)return fin();
+ show(true);
+ const q=s.qs[s.i],v=s.lastV||d.input;
+ if(q.options||q.ch){
+  const button=Array.from($('i0').nextElementSibling.children).find(b=>b.dataset.answer===v[0]);
+  if(button)pk(button,v[0])
+ }else v.forEach((value,i)=>{if($('i'+i))$('i'+i).value=value});
+ if(s.lastV)restoreAnsweredQuestion();
+ saveClassDraft(s)
+}
 function resetRoster(){
+ $('classDrafts').replaceChildren();
  $('pupil').hidden=true;$('pupil').replaceChildren();$('info').textContent='';
  $('choose').hidden=$('studentCode').value.replace(/[\s-]/g,'').length===12;
  if($('choose').hidden)$('info').textContent=tr45('Личный код. Укажи класс и выбери раздел.|Жеке код. Сыныбыңды енгізіп, бөлімді таңда.')
@@ -444,13 +511,13 @@ async function getRoster(){
   $('room').value=data.room;
   if(!data.pupils.length){info.textContent=tr45('Список пока пуст. Сообщи учителю.|Тізім әзірге бос. Мұғалімге хабарла.');return}
   list.add(new Option(tr45('Выбери свою фамилию|Өз тегіңді таңда'),''));
-  for(const p of data.pupils)list.add(new Option(p.label,p.id));
+  for(const p of data.pupils){const option=new Option(p.label,p.id);if(p.slot)option.dataset.slot=p.slot;list.add(option)}
   list.hidden=false;$('choose').hidden=true;
-  info.textContent=tr45('Выбери себя и раздел. Результат получит учитель.|Өз тегіңді және бөлімді таңда. Нәтиже мұғалімге жіберіледі.');
+  info.textContent=tr45('Выбери фамилию. Здесь можно продолжить начатую работу в этом браузере в течение 30 дней. Результат получит учитель.|Тегіңді таңда. Осы браузерде бастаған жұмысыңды 30 күн ішінде жалғастыра аласың. Нәтиже мұғалімге жіберіледі.');
   list.focus()
  }catch{info.textContent=tr45('Проверь класс, код и подключение к интернету.|Сыныпты, кодты және интернет байланысын тексер.')}
 }
-async function start(sec,prev=null,restart=false){
+async function start(sec,prev=null,restart=false,resetClass=false){
  if(starting)return;
  const hints=prev?prev.hints:$('hn').checked;
  const auth=prev?account:restart?{code:"",room:""}:credentials();
@@ -461,6 +528,10 @@ async function start(sec,prev=null,restart=false){
  }
  const n=prev?prev.name:auth.pid?$('pupil').selectedOptions[0].textContent:auth.code?tr45('Личный код|Жеке код'):tr45('Тренировка|Жаттығу');
  const tracked=!!(auth?.room||auth?.code);
+ const slot=prev?prev.slot:auth.pid?$('pupil').selectedOptions[0]?.dataset.slot:null;
+ const key=slot?classKey(slot,sec):null;
+ const draft=key?readClassDraft(key,sec):null;
+ if(resetClass&&draft&&!confirm(tr45('Удалить прогресс этой попытки и начать заново?|Осы жұмыстың нәтижесін өшіріп, қайта бастайсың ба?')))return;
  if(tracked&&(!auth.code||(!auth.room&&auth.code.length!==8))){alert(tr45('Введи код класса или укажи класс и личный код.|Сынып кодын енгіз немесе сыныбыңды және жеке кодыңды жаз.'));return}
  starting=true;
  try{
@@ -468,12 +539,28 @@ async function start(sec,prev=null,restart=false){
    starting=false;return resumePractice(sec)
   }
   const seedLocal=!tracked&&topics45[sec]?crypto.getRandomValues(new Uint32Array(1))[0]:null;
-  const run=tracked?await callQuiz('start',{...auth,sec}):{};
+  const resume=draft?{resume:draft.ref,seed:draft.seed,restart:resetClass}:{};
+  const run=tracked?await callQuiz('start',{...auth,sec,...resume}):{};
+  if(!prev&&slot&&$('pupil')?.selectedOptions[0]?.dataset.slot!==slot)return;
+  if(run.finished){
+   removeClassDraft(key,sec,draft.ref);
+   if($('classDrafts'))listDrafts();
+   alert(tr45('Эта попытка уже записана в журнал. Повторная запись не создана.|Бұл нәтиже журналға жазылған. Қайта жазылған жоқ.'));return
+  }
   account=tracked?auth:null;
   S={sec,seedLocal,name:n,hints,ticket:run.ticket,answers:[],qs:makeQuiz(sec,run.seed??seedLocal),i:0,sc:Array(({1:5,2:4,4:6,5:6})[sec]).fill(0),view:'question'};
+  if(key&&run.ref){
+   Object.assign(S,{classKey:key,slot,ref:run.ref,seed:run.seed});
+   if(draft&&!resetClass)return restoreClassDraft(draft)
+  }
   if(prev){S.first=prev.first||prev.sc.slice();S.round=(prev.round||1)+1}
   show(restart)
-  }catch(e){if(e.message==='422')return alert(tr45('Введи фамилию и имя буквами.|Тегің мен атыңды әріптермен жаз.'));if(e.message==='429')return alert(tr45('Достигнут лимит. Обратись к учителю.|Шекке жеттің. Мұғалімге хабарлас.'));alert(tr45('Не удалось начать. Проверь класс, код и интернет. Попробуй снова.|Бастау мүмкін болмады. Сыныпты, кодты және интернетті тексеріп, қайтала.'))}
+  }catch(e){
+   if(draft&&e.message==='410'){
+    removeClassDraft(key,sec,draft.ref);if($('classDrafts'))listDrafts();
+    alert(tr45('Попытка устарела или была заменена. Выбери раздел заново.|Жұмыстың мерзімі аяқталды немесе ол ауыстырылды. Бөлімді қайта таңда.'));return
+   }
+   if(e.message==='422')return alert(tr45('Введи фамилию и имя буквами.|Тегің мен атыңды әріптермен жаз.'));if(e.message==='429')return alert(tr45('Достигнут лимит. Обратись к учителю.|Шекке жеттің. Мұғалімге хабарлас.'));alert(tr45('Не удалось начать. Проверь класс, код и интернет. Попробуй снова.|Бастау мүмкін болмады. Сыныпты, кодты және интернетті тексеріп, қайтала.'))}
  finally{starting=false}
 }
 function statusQuiz(s){
@@ -487,16 +574,17 @@ async function sendQuiz(s){
  s.pending=true;s.failed=false;statusQuiz(s);
  try{
   const data=await callQuiz('finish',{ticket:s.ticket,answers:s.answers});
-  s.saved=Array.isArray(data.scores);s.failed=!s.saved
+  s.saved=Array.isArray(data.scores);s.failed=!s.saved;
+  if(s.saved&&s.classKey)removeClassDraft(s.classKey,s.sec,s.ref)
  }catch{s.failed=true}
  finally{s.pending=false;statusQuiz(s)}
 }
-function retry45(){if(!S.ticket||S.saved||confirm(tr45('Результат ещё не отправлен. Начать заново?|Нәтиже әлі жіберілмеді. Қайта бастау керек пе?')))start(S.sec,S)}
+function retry45(){if(S.classKey&&!S.saved){if(!S.pending)sendQuiz(S);return}if(!S.ticket||S.saved||confirm(tr45('Результат ещё не отправлен. Начать заново?|Нәтиже әлі жіберілмеді. Қайта бастау керек пе?')))start(S.sec,S)}
 
 function show(skipDraft=false){S.view='question';const t=T[L],q=S.qs[S.i];if(!q)return fin();const n=S.qs.length,e=(id,w)=>`<input type="text" id="${id}" inputmode="text" autocomplete="off"${w?` style="width:4em"`:''}>`;
 let inp=q.b>9?inp3(q,e):q.b>2?inp2(q,e):q.b==0&&q.kind=='to'?`${e('i0',1)} · 10<sup>${e('i1',1)}</sup>`:`${e('i0')} ${q.b==0?'':q.b==1?(q.A?q.u:q.p+q.u):U(q.t)}`;
 app().innerHTML=`<div class="card question-card">${lb()}<div class="s">${nms()[bi(q)]} · ${S.i+1}/${n}</div><div class="bar"><i style="width:${S.i/n*100}%"></i></div><div class="q">${txt(q)}</div>${q.b==3?svg(q):''}${inp}<div ${q.prompt?'style="display:none!important"':""}><button class="g" onclick="insMinus()">− минус</button></div><div id="fb"></div><button id="bt" onclick="chk()">${t.chk}</button></div>`;$('i0').focus();
- if(S.seedLocal!=null){$('i0').addEventListener('input',saveDraft);if(!skipDraft)saveDraft()}
+ if(S.seedLocal!=null||S.classKey){for(const id of ['i0','i1'])$(id)?.addEventListener('input',saveDraft);if(!skipDraft)saveDraft()}
 }
 function markQuiz(q,v){let ok;if(q.b>9)ok=chk3(q,v);else if(q.b>2)ok=chk2(q,v);else if(q.b==0&&q.kind=='to'){const a=P(v[0]);ok=close(a,q.m)&&a>=1&&a<10&&Number(v[1].replace(/[−–]/g,'-'))===q.e}else ok=close(P(v[0]),q.b==0?q.x:q.ans);
 return ok}
@@ -514,7 +602,8 @@ S.d=S.d||{};if(ok&&!S.d[S.i])S.sc[bi(q)]++;S.d[S.i]=q.prompt&&!ok?2:1;S.lastOk=o
 const b=$('bt');b.textContent=t.nx;b.onclick=()=>{S.i++;show()};[0,1].forEach(j=>$('i'+j)&&($('i'+j).disabled=true))}
 function fin(){
  if(S.seedLocal!=null&&S.view==='question'&&readDraft(S.sec)?.seed===S.seedLocal)forgetDraft(S.sec);
- if(S.ticket)queueMicrotask(()=>{if(S)sendQuiz(S)});
+ if(S.classKey)saveClassDraft(S);
+ if(S.ticket){const attempt=S;queueMicrotask(()=>sendQuiz(attempt))}
  if(S.sec==2 && !S.diagnosticDone){diagnostic();return}
  if(S.sec==2 && S.learningFinished){learningResults();return}
  S.view='results';const t=T[L],tot=S.sc.reduce((a,b)=>a+b,0),n=S.qs.length,pc=Math.round(tot/n*100);
@@ -607,15 +696,15 @@ const build2=()=>{const examples=sh(EXS);return [0,1,2,3,4,5].map(i=>g10(i,examp
 function txt3(q){if(q.prompt)return tr45(q.prompt)+(q.figure?q.figure():'');const t=T3[L],p=q.k=='ex'&&L=='kz'?[ek[q.p[0]]]:q.p.map(x=>typeof x=='number'?fmt(x):x);return q.k=='fm'?t.fm:t[q.k](...p)}
 const atxt3=q=>q.options?tr45(q.options.find(o=>o.id===q.ans).label):q.prompt?fmt(q.ans)+" "+q.unit:q.ch?T3[L][q.ch.find(c=>c[0]==q.ans)[1]]:fmt(q.ans)+' '+UN(q.u),expl3=q=>q.x();
 function inp3(q,e){
- if(q.options)return '<input type="hidden" id="i0"><div>'+q.options.map(o=>`<button class="g" id="choice${o.id}" onclick="pk(this,'${o.id}')">${tr45(o.label)}</button>`).join('')+'</div>';
+ if(q.options)return '<input type="hidden" id="i0"><div>'+q.options.map(o=>`<button class="g" id="choice${o.id}" data-answer="${o.id}" onclick="pk(this,'${o.id}')">${tr45(o.label)}</button>`).join('')+'</div>';
  if(q.prompt&&!q.unit)return e('i0');
  if(q.prompt)return e('i0')+' '+q.unit+'<p class="s">'+tr45('Введи число в указанных единицах.|Санды көрсетілген бірлікпен енгіз.')+'</p>';
-return q.ch?`<input type='hidden' id='i0'><div style='margin-top:8px'>${q.ch.map(([v,k])=>`<button class="g" onclick="pk(this,'${v}')">${T3[L][k]}</button>`).join('')}</div>`:`${e('i0')} ${UN(q.u)}`}
+return q.ch?`<input type='hidden' id='i0'><div style='margin-top:8px'>${q.ch.map(([v,k])=>`<button class="g" data-answer="${v}" onclick="pk(this,'${v}')">${T3[L][k]}</button>`).join('')}</div>`:`${e('i0')} ${UN(q.u)}`}
 function pk(b,v){if($("i0").disabled)return;$('i0').value=v;[...b.parentNode.children].forEach(x=>x.style.cssText='');b.style.cssText='background:#244bc4!important;color:white!important;outline:2px solid #162e83';saveDraft()}
 function chk3(q,v){if(q.options)return v[0]===q.ans;if(q.prompt)return close(read45(v[0],q.unit),q.ans);return q.ch?v[0]==q.ans:q.tol?Math.abs(P(v[0])-q.ans)<=q.tol:close(P(v[0]),q.ans)}
 let LF=null;document.addEventListener('focusin',e=>{if(e.target.tagName=='INPUT'&&e.target.type=='text')LF=e.target});
-function ins(s){const i=LF&&document.body.contains(LF)?LF:$('i0');if(!i||i.disabled)return;const a=i.selectionStart==null?i.value.length:i.selectionStart,b=i.selectionEnd==null?a:i.selectionEnd;i.value=i.value.slice(0,a)+s+i.value.slice(b);i.focus();if(i.setSelectionRange)i.setSelectionRange(a+s.length,a+s.length)}
-function insMinus(){const i=LF&&document.body.contains(LF)&&LF.type==='text'&&!LF.disabled?LF:$('i0');if(!i||i.disabled||i.type==='hidden')return;const v=i.value.replace(/^[−–]/,'-');i.value=v.startsWith('-')?v.slice(1):'-'+v;i.focus();if(i.setSelectionRange)i.setSelectionRange(1,1)}
+function ins(s){const i=LF&&document.body.contains(LF)?LF:$('i0');if(!i||i.disabled)return;const a=i.selectionStart==null?i.value.length:i.selectionStart,b=i.selectionEnd==null?a:i.selectionEnd;i.value=i.value.slice(0,a)+s+i.value.slice(b);i.focus();if(i.setSelectionRange)i.setSelectionRange(a+s.length,a+s.length);saveDraft()}
+function insMinus(){const i=LF&&document.body.contains(LF)&&LF.type==='text'&&!LF.disabled?LF:$('i0');if(!i||i.disabled||i.type==='hidden')return;const v=i.value.replace(/^[−–]/,'-');i.value=v.startsWith('-')?v.slice(1):'-'+v;i.focus();if(i.setSelectionRange)i.setSelectionRange(1,1);saveDraft()}
 function restoreAnsweredQuestion(){const t=T[L],q=S.qs[S.i],ok=!!S.lastOk,v=S.lastV||[];$('fb').innerHTML='<p class="'+(ok?'ok':'no')+'">'+(ok?t.ok:t.bad+atxt(q))+'</p>'+(S.hints&&!ok?'<div class="ex">'+expl(q)+'</div>':'');const b=$('bt');b.textContent=t.nx;b.onclick=()=>{S.i++;show()};[0,1].forEach(j=>{if($('i'+j)){if(j<v.length)$('i'+j).value=v[j];$('i'+j).disabled=true}})}
 document.addEventListener('keydown',e=>{if(e.key=='Enter'){const b=$('bt');if(b)b.click()}});if(new URLSearchParams(location.search).get('lang')==='kk')L='kz';else if(!location.search)L=readDraft(4)?.lang??readDraft(5)?.lang??L;home();
 </script></body></html>
