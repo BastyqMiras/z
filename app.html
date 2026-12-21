@@ -183,7 +183,7 @@ function draftCards(){
  return [4,5].map(sec=>{
   const d=readDraft(sec);
   if(!d)return '';
-  const title=tr45(sec===4?'IV · Плотность|IV · Тығыздық':'V · Взаимодействие тел|V · Денелердің өзара әрекеттесуі');
+  const title=tr45(sec===4?'Плотность|Тығыздық':'Взаимодействие тел|Денелердің өзара әрекеттесуі');
   return `<section class="draft" id="draft${sec}"><b>${title} · ${d.index+1}/36</b>
   <div class="s">${tr45('Самостоятельная тренировка · Верно|Өз бетіңше жаттығу · Дұрыс жауаптар')} ${d.marks.filter(m=>m===1).length}</div>
   <button onclick="resumePractice(${sec})">${tr45('Продолжить|Жалғастыру')}</button>
@@ -218,8 +218,8 @@ function home(){document.documentElement.lang=L==='kz'?'kk':'ru';const link=new 
 <p class="s" id="info" role="status">${tr45('Введи код класса и выбери свою фамилию. Для самостоятельной тренировки оставь оба поля пустыми.|Сынып кодын енгізіп, тізімнен өз тегіңді таңда. Өз бетіңше жаттығу үшін екі өрісті де бос қалдыр.')}</p>
 <select id="pupil" onchange="listDrafts()" hidden aria-label="${tr45('Выбери фамилию|Тегіңді таңда')}" style="width:100%;padding:14px;border-radius:12px;font:inherit;background:white;color:#13233c;border:2px solid #476189"></select><div id="classDrafts"></div>
 <p><label><input type="checkbox" id="hn" checked> ${t.hn}</label></p><p class="s">${t.tip} · v3</p><button onclick="start(1)">${T3[L].sec1}</button><button onclick="start(2)">${T3[L].sec2}</button>
-<button onclick="start(4)">${tr45("IV · Плотность · 36|IV · Тығыздық · 36")}</button><button onclick="start(5)">${tr45("V · Взаимодействие тел · 36|V · Денелердің өзара әрекеттесуі · 36")}</button>
-<p class="s">${tr45('Доработка СОР · Только «Плотность» (IV). Лучший результат из 36 заданий. 26–28 верных ответов дают +1, 29–32 дают +2, 33–36 дают +3. Максимум после доработки — 14/15.|БЖБ бойынша қосымша жұмыс · Тек «Тығыздық» (IV). 36 тапсырма бойынша ең жақсы нәтиже есепке алынады. 26–28 дұрыс жауапқа +1, 29–32 жауапқа +2, 33–36 жауапқа +3. Қосымша жұмыстан кейін ең көбі 14/15.')}</p><details style="margin-top:12px"><summary>${t.ch}</summary><table>${t.sh.map(s=>`<tr><td>${s}</td></tr>`).join('')}</table></details><p style="text-align:center"><a href="/teacher">${tr45('Кабинет учителя|Мұғалім кабинеті')}</a></p></div>`}
+<button onclick="start(4)">${tr45("Плотность|Тығыздық")}</button><button onclick="start(5)">${tr45("Взаимодействие тел|Денелердің өзара әрекеттесуі")}</button>
+<p class="s">${tr45('Доработка СОР · Только «Плотность». Лучший результат из 36 заданий. 26–28 верных ответов дают +1, 29–32 дают +2, 33–36 дают +3. Максимум после доработки — 14/15.|БЖБ бойынша қосымша жұмыс · Тек «Тығыздық». 36 тапсырма бойынша ең жақсы нәтиже есепке алынады. 26–28 дұрыс жауапқа +1, 29–32 жауапқа +2, 33–36 жауапқа +3. Қосымша жұмыстан кейін ең көбі 14/15.')}</p><details style="margin-top:12px"><summary>${t.ch}</summary><table>${t.sh.map(s=>`<tr><td>${s}</td></tr>`).join('')}</table></details><p style="text-align:center"><a href="/teacher">${tr45('Кабинет учителя|Мұғалім кабинеті')}</a></p></div>`}
 
 // Chapters IV–V. Keep both translations on the same generated question.
 const tr45=s=>s.split('|')[L==='kz'?1:0]??s;
@@ -242,7 +242,7 @@ function read45(value,unit){
 }
 function result45(){
  const total=a=>a.reduce((x,y)=>x+y,0),base=total(S.first||S.sc),delta=total(S.sc)-base;
- return '<h3>'+tr45(S.sec===4?'IV · Плотность|IV · Тығыздық':'V · Взаимодействие тел|V · Денелердің өзара әрекеттесуі')+' · '+tr45('Попытка|Талпыныс')+' '+(S.round||1)+'</h3>'+
+ return '<h3>'+tr45(S.sec===4?'Плотность|Тығыздық':'Взаимодействие тел|Денелердің өзара әрекеттесуі')+' · '+tr45('Попытка|Талпыныс')+' '+(S.round||1)+'</h3>'+
  (S.first?'<p class="ex">'+tr45('Первая попытка|Алғашқы талпыныс')+' '+base+'/36 → '+total(S.sc)+'/36 ('+(delta>0?'+':'')+delta+')</p>':'');
 }
 function review45(){
@@ -464,7 +464,7 @@ function saveClassDraft(s){
 }
 function listDrafts(){
  const slot=$('pupil').selectedOptions[0]?.dataset.slot;
- const names={1:T3[L].sec1,2:T3[L].sec2,4:tr45('IV · Плотность|IV · Тығыздық'),5:tr45('V · Взаимодействие тел|V · Денелердің өзара әрекеттесуі')};
+ const names={1:T3[L].sec1,2:T3[L].sec2,4:tr45('Плотность|Тығыздық'),5:tr45('Взаимодействие тел|Денелердің өзара әрекеттесуі')};
  $('classDrafts').innerHTML=slot?[1,2,4,5].map(sec=>{
   const d=readClassDraft(classKey(slot,sec),sec);
   if(!d)return '';
