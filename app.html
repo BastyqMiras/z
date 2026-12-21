@@ -242,7 +242,7 @@ function read45(value,unit){
 }
 function result45(){
  const total=a=>a.reduce((x,y)=>x+y,0),base=total(S.first||S.sc),delta=total(S.sc)-base;
- return '<h3>'+tr45(S.sec===4?'IV · Плотность|IV · Тығыздық':'V · Взаимодействие тел')+' · '+tr45('Попытка|Талпыныс')+' '+(S.round||1)+'</h3>'+
+ return '<h3>'+tr45(S.sec===4?'IV · Плотность|IV · Тығыздық':'V · Взаимодействие тел|V · Денелердің өзара әрекеттесуі')+' · '+tr45('Попытка|Талпыныс')+' '+(S.round||1)+'</h3>'+
  (S.first?'<p class="ex">'+tr45('Первая попытка|Алғашқы талпыныс')+' '+base+'/36 → '+total(S.sc)+'/36 ('+(delta>0?'+':'')+delta+')</p>':'');
 }
 function review45(){
@@ -588,16 +588,23 @@ app().innerHTML=`<div class="card question-card">${lb()}<div class="s">${nms()[b
 }
 function markQuiz(q,v){let ok;if(q.b>9)ok=chk3(q,v);else if(q.b>2)ok=chk2(q,v);else if(q.b==0&&q.kind=='to'){const a=P(v[0]);ok=close(a,q.m)&&a>=1&&a<10&&Number(v[1].replace(/[−–]/g,'-'))===q.e}else ok=close(P(v[0]),q.b==0?q.x:q.ans);
 return ok}
-function chk(){const t=T[L],q=S.qs[S.i],v=[0,1].map(j=>$('i'+j)?$('i'+j).value:'');let ok;
-if(q.prompt){
- if(S.d?.[S.i])return;
- if(!v[0].trim()){
-  $('fb').innerHTML='<p class="no">'+tr45(q.options?'Выбери вариант ответа.|Жауап нұсқасын таңда.':'Введи число в указанных единицах.|Көрсетілген бірлікпен санды енгіз.')+'</p>';return
- }
+function answerValues(feedback){
+ const fields=[$('i0'),$('i1')];
+ const missing=fields.find(field=>field&&!field.value.trim());
+ if(!missing)return fields.map(field=>field?.value??'');
+ const choice=missing.type==='hidden';
+ const message=choice?'Выбери вариант ответа.|Жауап нұсқасын таңда.':
+  fields[1]?'Заполни оба поля.|Екі өрісті де толтыр.':'Введи число.|Санды енгіз.';
+ $(feedback).innerHTML='<p class="no" role="alert">'+tr45(message)+'</p>';
+ if(!choice)missing.focus();
+ return null
 }
-if(S.d?.[S.i])return;
+function chk(){
+ if(S.d?.[S.i])return;
+ const t=T[L],q=S.qs[S.i],v=answerValues('fb');
+ if(!v)return;
 if(v.some(x=>x.length>150)){alert(tr45('Сократи ответ до 150 символов.|Жауапты 150 таңбаға дейін қысқарт.'));return}
-ok=markQuiz(q,v);S.answers[S.i]=v;
+const ok=markQuiz(q,v);S.answers[S.i]=v;
 S.d=S.d||{};if(ok&&!S.d[S.i])S.sc[bi(q)]++;S.d[S.i]=q.prompt&&!ok?2:1;S.lastOk=ok;S.lastV=v;saveDraft();$('fb').innerHTML=`<p class="${ok?'ok':'no'}">${ok?t.ok:t.bad+atxt(q)}</p>${S.hints&&!ok?`<div class="ex">${expl(q)}</div>`:''}`;
 const b=$('bt');b.textContent=t.nx;b.onclick=()=>{S.i++;show()};[0,1].forEach(j=>$('i'+j)&&($('i'+j).disabled=true))}
 function fin(){
@@ -651,7 +658,8 @@ function showLearningTask(keepQ=false){
 }
 function checkLearningAnswer(){
  if(S.learnAnswered)return;
- const d=LEARN[L],q=S.learnQ,v=[0,1].map(j=>$('i'+j)?$('i'+j).value:'');
+ const d=LEARN[L],q=S.learnQ,v=answerValues('learnfb');
+ if(!v)return;
  const ok=chk3(q,v);S.learnAnswered=true;S.learnLastOk=ok;S.learnLastV=v;if(ok)S.learnScores[S.learnTopics[S.learnTopicIdx]]++;
  $('learnfb').innerHTML='<p class="'+(ok?'ok':'no')+'">'+(ok?d.correct:d.wrong)+'</p>'+(!ok?'<div class="ex">'+expl3(q)+'</div>':'');
  const b=$('learnbtn');b.textContent=S.learnTaskIdx===0?d.continue:d.finishTopic;b.onclick=nextLearningTask;
