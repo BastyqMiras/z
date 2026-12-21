@@ -97,7 +97,7 @@ svg{max-width:100%;height:auto;margin:8px auto 18px!important}
 .card button.g[id^=choice]{min-height:48px;font-size:1.05rem;padding:10px 14px}
 .card button:focus-visible{outline:3px solid #113674;outline-offset:3px}
 @media(max-width:420px){.card .q{margin:16px 0}.card .lang{margin-bottom:14px}}
-.results-card details{margin:8px 0}.results-card summary{font-size:1rem}.q table{font-size:1rem}.question-card input[type=text]{max-width:65%}.results-card h3{margin:14px 0}.results-card .ex{font-weight:700}.student{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}.student input[type=text]{width:100%;min-width:0;padding:10px;font-size:1rem}@media(max-width:520px){.student{grid-template-columns:1fr}.home-card .s{font-size:.94rem}}#studentCode{letter-spacing:0.04em}#studentCode::placeholder{letter-spacing:normal}#choose[hidden],#pupil[hidden]{display:none!important}#choose{width:100%;margin-top:12px}.home-card p[hidden]{display:none!important}</style></head><body><div class="w"><div id="app"></div></div><script>
+.results-card details{margin:8px 0}.results-card summary{font-size:1rem}.q table{font-size:1rem}.question-card input[type=text]{max-width:65%}.results-card h3{margin:14px 0}.results-card .ex{font-weight:700}.student{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}.student input[type=text]{width:100%;min-width:0;padding:10px;font-size:1rem}@media(max-width:520px){.student{grid-template-columns:1fr}.home-card .s{font-size:.94rem}}#studentCode{letter-spacing:0.04em}#studentCode::placeholder{letter-spacing:normal}#choose[hidden],#pupil[hidden]{display:none!important}#choose{width:100%;margin-top:12px}.home-card p[hidden]{display:none!important}.draft{background:#edf4ff;border:1px solid #8cadd9;border-radius:15px;margin:14px 0;padding:14px}.draft button{margin:10px 6px 0 0}.draft button.g{min-height:48px}.draft .s{margin-top:5px}@media(max-width:480px){.draft button{width:100%;margin-right:0}}</style></head><body><div class="w"><div id="app"></div></div><script>
 let randomQuiz=Math.random;
 const densityBonus=n=>n>=33?3:n>=29?2:n>=26?1:0;
 let L='ru',S=null;
@@ -144,9 +144,74 @@ function atxt2(q){return q.b==3&&q.sub=='rec'?`(${fmt(q.V)} ± ${fmt(q.cd/2)})`:
 function expl2(q){const t=T2[L];if(q.b==3){const c=`${t.cd} = (${q.lo+10} − ${q.lo}) / ${10/q.cd} = ${fmt(q.cd)}`;return q.sub=='cd'?c:q.sub=='v'?`${c}; V = ${q.V}`:`${c}; ΔV = ½ · ${t.cd} = ${fmt(q.cd/2)}; V = (${q.V} ± ${fmt(q.cd/2)})`}
 const d=`${q.V2} − ${q.V1} = ${q.n*q.vb}`;return q.sub=='vol'?`V = ${d} мл = ${q.vb} см³`:q.sub=='one'?`(${d}) / ${q.n} = ${q.vb} см³`:`V = ${d} мл = ${q.vb} см³; 1 см³ = 0,000001 м³; ${q.vb} · 0,000001 = ${fmt(q.ans)} м³`}
 const $=id=>document.getElementById(id),app=()=>$('app');
-function setLang(l){document.documentElement.lang=l==='kz'?'kk':'ru';const view=S&&S.view,values=(view==='question'||view==='learningTask')?[0,1].map(j=>$('i'+j)?$('i'+j).value:''):null,answered=view==='question'?!!(S.d&&S.d[S.i]):view==='learningTask'&&!!S.learnAnswered;L=l;if(!S){const before=$('pupil'),ids=['nm','room','studentCode'],v=ids.map(id=>$(id).value),h=$('hn').checked;home();ids.forEach((id,i)=>$(id).value=v[i]);$('hn').checked=h;resetRoster();if(!before.hidden){const v=before.value;for(const o of before.options)$('pupil').add(new Option(o.text,o.value));$('pupil').options[0].text=tr45('Выбери свою фамилию|Өз тегіңді таңда');$('pupil').value=v;$('pupil').hidden=false;$('choose').hidden=true}return}switch(view){case 'diagnostic':diagnostic();break;case 'lesson':showLesson();break;case 'learningTask':showLearningTask(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});break;case 'learningResults':learningResults();break;case 'results':fin();break;default:show();if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});if(S.qs[S.i]?.options&&values?.[0])pk($('choice'+values[0]),values[0]);if(answered)restoreAnsweredQuestion()}}
+function setLang(l){document.documentElement.lang=l==='kz'?'kk':'ru';const view=S&&S.view,values=(view==='question'||view==='learningTask')?[0,1].map(j=>$('i'+j)?$('i'+j).value:''):null,answered=view==='question'?!!(S.d&&S.d[S.i]):view==='learningTask'&&!!S.learnAnswered;L=l;if(!S){const before=$('pupil'),ids=['nm','room','studentCode'],v=ids.map(id=>$(id).value),h=$('hn').checked;home();ids.forEach((id,i)=>$(id).value=v[i]);$('hn').checked=h;resetRoster();if(!before.hidden){const v=before.value;for(const o of before.options)$('pupil').add(new Option(o.text,o.value));$('pupil').options[0].text=tr45('Выбери свою фамилию|Өз тегіңді таңда');$('pupil').value=v;$('pupil').hidden=false;$('choose').hidden=true}return}switch(view){case 'diagnostic':diagnostic();break;case 'lesson':showLesson();break;case 'learningTask':showLearningTask(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});break;case 'learningResults':learningResults();break;case 'results':fin();break;default:show(true);if(values)[0,1].forEach(j=>{if($('i'+j)&&$('i'+j).type!=='hidden')$('i'+j).value=values[j]});if(S.qs[S.i]?.options&&values?.[0])pk($('choice'+values[0]),values[0]);if(answered)restoreAnsweredQuestion();saveDraft()}}
 const lb=()=>`<div class="lang"><button class="g" aria-pressed="${L==='ru'}" onclick="setLang('ru')">РУС</button><button class="g" aria-pressed="${L==='kz'}" onclick="setLang('kz')">ҚАЗ</button></div>`;
-function home(){document.documentElement.lang=L==='kz'?'kk':'ru';const link=new URLSearchParams(location.search),room=link.get('class')||'';const t=T[L];S=null;account=null;app().innerHTML=`<div class="card home-card">${lb()}<h2>📏 ${t.t}</h2><p hidden><input type="text" id="nm" maxlength="70" autocomplete="off" placeholder="${t.nm}" style="width:100%;max-width:100%"></p>
+// Bump this version if the question generator or its random draw order changes.
+const draftKey=sec=>'physics7.practice.v1.'+sec;
+function readDraft(sec){
+ try{
+  const d=JSON.parse(localStorage.getItem(draftKey(sec)));
+  if(!d||!Number.isInteger(d.seed)||d.seed<0||d.seed>4294967295||
+     !Number.isInteger(d.index)||d.index<0||d.index>=36||
+     !['ru','kz'].includes(d.lang)||typeof d.hints!=='boolean'||
+     !Array.isArray(d.marks)||![d.index,d.index+1].includes(d.marks.length)||
+     !d.marks.every(m=>m===1||m===2)||typeof d.value!=='string'||
+     !Number.isSafeInteger(d.round)||d.round<1||
+     (d.first!=null&&(!Array.isArray(d.first)||d.first.length!==6||
+      !d.first.every(x=>Number.isInteger(x)&&x>=0&&x<=6))))return null;
+  return d
+ }catch{return null}
+}
+function forgetDraft(sec){
+ try{localStorage.removeItem(draftKey(sec))}catch{}
+}
+function saveDraft(){
+ if(!S||S.seedLocal==null||S.ticket||account||S.view!=='question')return;
+ const {sec,seedLocal:seed,i:index,hints,round=1,first}=S;
+ const checked=!!S.d?.[index];
+ const marks=Array.from({length:index+Number(checked)},(_,j)=>S.d[j]);
+ const value=checked?S.lastV[0]:$('i0').value;
+ try{
+  // Strict allowlist: never serialize the session, roster or sign-in fields.
+  localStorage.setItem(draftKey(sec),JSON.stringify({seed,index,hints,round,first,lang:L,marks,value}))
+ }catch{
+  if(!$('storageWarning'))$('bt').insertAdjacentHTML('afterend','<p class="no" id="storageWarning">'+tr45('Браузер не сохранил прогресс. Не закрывай страницу.|Браузер нәтижені сақтай алмады. Бетті жаппа.')+'</p>')
+ }
+}
+function draftCards(){
+ return [4,5].map(sec=>{
+  const d=readDraft(sec);
+  if(!d)return '';
+  const title=tr45(sec===4?'IV · Плотность|IV · Тығыздық':'V · Взаимодействие тел|V · Денелердің өзара әрекеттесуі');
+  return `<section class="draft" id="draft${sec}"><b>${title} · ${d.index+1}/36</b>
+  <div class="s">${tr45('Самостоятельная тренировка · Верно|Өз бетіңше жаттығу · Дұрыс жауаптар')} ${d.marks.filter(m=>m===1).length}</div>
+  <button onclick="resumePractice(${sec})">${tr45('Продолжить|Жалғастыру')}</button>
+  <button class="g" onclick="resumePractice(${sec},true)">${tr45('Начать заново|Қайта бастау')}</button></section>`
+ }).join('')
+}
+function resumePractice(sec,restart=false){
+ if(starting)return;
+ const d=readDraft(sec);
+ if(!d)return home();
+ account=null;
+ if(restart){
+  forgetDraft(sec);
+  return start(sec,null,true)
+ }
+ const qs=makeQuiz(sec,d.seed),q=qs[d.index],checked=d.marks.length>d.index;
+ const sc=Array(6).fill(0),marks={};
+ d.marks.forEach((m,j)=>{marks[j]=m;if(m===1)sc[bi(qs[j])]++});
+ S={sec,seedLocal:d.seed,qs,i:d.index,hints:d.hints,round:d.round,first:d.first,
+    name:tr45('Тренировка|Жаттығу'),sc,d:marks,answers:[],view:'question'};
+ if(checked){S.lastOk=marks[S.i]===1;S.lastV=[d.value,'']}
+ show(true);
+ if(q.options){
+  if(q.options.some(o=>o.id===d.value))pk($('choice'+d.value),d.value)
+ }else $('i0').value=d.value;
+ if(checked)restoreAnsweredQuestion();
+ saveDraft()
+}
+function home(){document.documentElement.lang=L==='kz'?'kk':'ru';const link=new URLSearchParams(location.search),room=link.get('class')||'';const t=T[L];S=null;account=null;app().innerHTML=`<div class="card home-card">${lb()}<h2>📏 ${t.t}</h2>${draftCards()}<p hidden><input type="text" id="nm" maxlength="70" autocomplete="off" placeholder="${t.nm}" style="width:100%;max-width:100%"></p>
 <div class="student"><input id="room" oninput="resetRoster()" value="${/^[\p{L}\d]{1,15}$/u.test(room)?room:''}" type="text" autocomplete="off" maxlength="15" placeholder="${tr45('Класс|Сынып')}"><input id="studentCode" oninput="resetRoster()" onkeydown="if(event.key==='Enter')getRoster()" type="text" autocomplete="off" maxlength="20" placeholder="${tr45('Код класса / личный|Сынып коды / жеке код')}"></div>
 <button id="choose" onclick="getRoster()">${tr45('Открыть список класса|Сынып тізімін ашу')}</button>
 <p class="s" id="info" role="status">${tr45('Введи код класса и выбери свою фамилию. Для самостоятельной тренировки оставь оба поля пустыми.|Сынып кодын енгізіп, тізімнен өз тегіңді таңда. Өз бетіңше жаттығу үшін екі өрісті де бос қалдыр.')}</p>
@@ -385,10 +450,10 @@ async function getRoster(){
   list.focus()
  }catch{info.textContent=tr45('Проверь класс, код и подключение к интернету.|Сыныпты, кодты және интернет байланысын тексер.')}
 }
-async function start(sec,prev=null){
+async function start(sec,prev=null,restart=false){
  if(starting)return;
  const hints=prev?prev.hints:$('hn').checked;
- const auth=prev?account:credentials();
+ const auth=prev?account:restart?{code:"",room:""}:credentials();
  if(!prev&&auth.code.length===8){
   if($('pupil').hidden)return getRoster();
   if(!$('pupil').value){$('pupil').focus();return}
@@ -399,11 +464,15 @@ async function start(sec,prev=null){
  if(tracked&&(!auth.code||(!auth.room&&auth.code.length!==8))){alert(tr45('Введи код класса или укажи класс и личный код.|Сынып кодын енгіз немесе сыныбыңды және жеке кодыңды жаз.'));return}
  starting=true;
  try{
+  if(!tracked&&!prev&&!restart&&topics45[sec]&&readDraft(sec)){
+   starting=false;return resumePractice(sec)
+  }
+  const seedLocal=!tracked&&topics45[sec]?crypto.getRandomValues(new Uint32Array(1))[0]:null;
   const run=tracked?await callQuiz('start',{...auth,sec}):{};
   account=tracked?auth:null;
-  S={sec,name:n,hints,ticket:run.ticket,answers:[],qs:makeQuiz(sec,run.seed),i:0,sc:Array(({1:5,2:4,4:6,5:6})[sec]).fill(0),view:'question'};
+  S={sec,seedLocal,name:n,hints,ticket:run.ticket,answers:[],qs:makeQuiz(sec,run.seed??seedLocal),i:0,sc:Array(({1:5,2:4,4:6,5:6})[sec]).fill(0),view:'question'};
   if(prev){S.first=prev.first||prev.sc.slice();S.round=(prev.round||1)+1}
-  show()
+  show(restart)
   }catch(e){if(e.message==='422')return alert(tr45('Введи фамилию и имя буквами.|Тегің мен атыңды әріптермен жаз.'));if(e.message==='429')return alert(tr45('Достигнут лимит. Обратись к учителю.|Шекке жеттің. Мұғалімге хабарлас.'));alert(tr45('Не удалось начать. Проверь класс, код и интернет. Попробуй снова.|Бастау мүмкін болмады. Сыныпты, кодты және интернетті тексеріп, қайтала.'))}
  finally{starting=false}
 }
@@ -424,9 +493,11 @@ async function sendQuiz(s){
 }
 function retry45(){if(!S.ticket||S.saved||confirm(tr45('Результат ещё не отправлен. Начать заново?|Нәтиже әлі жіберілмеді. Қайта бастау керек пе?')))start(S.sec,S)}
 
-function show(){S.view='question';const t=T[L],q=S.qs[S.i];if(!q)return fin();const n=S.qs.length,e=(id,w)=>`<input type="text" id="${id}" inputmode="text" autocomplete="off"${w?` style="width:4em"`:''}>`;
+function show(skipDraft=false){S.view='question';const t=T[L],q=S.qs[S.i];if(!q)return fin();const n=S.qs.length,e=(id,w)=>`<input type="text" id="${id}" inputmode="text" autocomplete="off"${w?` style="width:4em"`:''}>`;
 let inp=q.b>9?inp3(q,e):q.b>2?inp2(q,e):q.b==0&&q.kind=='to'?`${e('i0',1)} · 10<sup>${e('i1',1)}</sup>`:`${e('i0')} ${q.b==0?'':q.b==1?(q.A?q.u:q.p+q.u):U(q.t)}`;
-app().innerHTML=`<div class="card question-card">${lb()}<div class="s">${nms()[bi(q)]} · ${S.i+1}/${n}</div><div class="bar"><i style="width:${S.i/n*100}%"></i></div><div class="q">${txt(q)}</div>${q.b==3?svg(q):''}${inp}<div ${q.prompt?'style="display:none!important"':""}><button class="g" onclick="insMinus()">− минус</button></div><div id="fb"></div><button id="bt" onclick="chk()">${t.chk}</button></div>`;$('i0').focus()}
+app().innerHTML=`<div class="card question-card">${lb()}<div class="s">${nms()[bi(q)]} · ${S.i+1}/${n}</div><div class="bar"><i style="width:${S.i/n*100}%"></i></div><div class="q">${txt(q)}</div>${q.b==3?svg(q):''}${inp}<div ${q.prompt?'style="display:none!important"':""}><button class="g" onclick="insMinus()">− минус</button></div><div id="fb"></div><button id="bt" onclick="chk()">${t.chk}</button></div>`;$('i0').focus();
+ if(S.seedLocal!=null){$('i0').addEventListener('input',saveDraft);if(!skipDraft)saveDraft()}
+}
 function markQuiz(q,v){let ok;if(q.b>9)ok=chk3(q,v);else if(q.b>2)ok=chk2(q,v);else if(q.b==0&&q.kind=='to'){const a=P(v[0]);ok=close(a,q.m)&&a>=1&&a<10&&Number(v[1].replace(/[−–]/g,'-'))===q.e}else ok=close(P(v[0]),q.b==0?q.x:q.ans);
 return ok}
 function chk(){const t=T[L],q=S.qs[S.i],v=[0,1].map(j=>$('i'+j)?$('i'+j).value:'');let ok;
@@ -439,9 +510,10 @@ if(q.prompt){
 if(S.d?.[S.i])return;
 if(v.some(x=>x.length>150)){alert(tr45('Сократи ответ до 150 символов.|Жауапты 150 таңбаға дейін қысқарт.'));return}
 ok=markQuiz(q,v);S.answers[S.i]=v;
-S.d=S.d||{};if(ok&&!S.d[S.i])S.sc[bi(q)]++;S.d[S.i]=q.prompt&&!ok?2:1;S.lastOk=ok;S.lastV=v;$('fb').innerHTML=`<p class="${ok?'ok':'no'}">${ok?t.ok:t.bad+atxt(q)}</p>${S.hints&&!ok?`<div class="ex">${expl(q)}</div>`:''}`;
+S.d=S.d||{};if(ok&&!S.d[S.i])S.sc[bi(q)]++;S.d[S.i]=q.prompt&&!ok?2:1;S.lastOk=ok;S.lastV=v;saveDraft();$('fb').innerHTML=`<p class="${ok?'ok':'no'}">${ok?t.ok:t.bad+atxt(q)}</p>${S.hints&&!ok?`<div class="ex">${expl(q)}</div>`:''}`;
 const b=$('bt');b.textContent=t.nx;b.onclick=()=>{S.i++;show()};[0,1].forEach(j=>$('i'+j)&&($('i'+j).disabled=true))}
 function fin(){
+ if(S.seedLocal!=null&&S.view==='question'&&readDraft(S.sec)?.seed===S.seedLocal)forgetDraft(S.sec);
  if(S.ticket)queueMicrotask(()=>{if(S)sendQuiz(S)});
  if(S.sec==2 && !S.diagnosticDone){diagnostic();return}
  if(S.sec==2 && S.learningFinished){learningResults();return}
@@ -539,11 +611,11 @@ function inp3(q,e){
  if(q.prompt&&!q.unit)return e('i0');
  if(q.prompt)return e('i0')+' '+q.unit+'<p class="s">'+tr45('Введи число в указанных единицах.|Санды көрсетілген бірлікпен енгіз.')+'</p>';
 return q.ch?`<input type='hidden' id='i0'><div style='margin-top:8px'>${q.ch.map(([v,k])=>`<button class="g" onclick="pk(this,'${v}')">${T3[L][k]}</button>`).join('')}</div>`:`${e('i0')} ${UN(q.u)}`}
-function pk(b,v){if($("i0").disabled)return;$('i0').value=v;[...b.parentNode.children].forEach(x=>x.style.cssText='');b.style.cssText='background:#244bc4!important;color:white!important;outline:2px solid #162e83'}
+function pk(b,v){if($("i0").disabled)return;$('i0').value=v;[...b.parentNode.children].forEach(x=>x.style.cssText='');b.style.cssText='background:#244bc4!important;color:white!important;outline:2px solid #162e83';saveDraft()}
 function chk3(q,v){if(q.options)return v[0]===q.ans;if(q.prompt)return close(read45(v[0],q.unit),q.ans);return q.ch?v[0]==q.ans:q.tol?Math.abs(P(v[0])-q.ans)<=q.tol:close(P(v[0]),q.ans)}
 let LF=null;document.addEventListener('focusin',e=>{if(e.target.tagName=='INPUT'&&e.target.type=='text')LF=e.target});
 function ins(s){const i=LF&&document.body.contains(LF)?LF:$('i0');if(!i||i.disabled)return;const a=i.selectionStart==null?i.value.length:i.selectionStart,b=i.selectionEnd==null?a:i.selectionEnd;i.value=i.value.slice(0,a)+s+i.value.slice(b);i.focus();if(i.setSelectionRange)i.setSelectionRange(a+s.length,a+s.length)}
 function insMinus(){const i=LF&&document.body.contains(LF)&&LF.type==='text'&&!LF.disabled?LF:$('i0');if(!i||i.disabled||i.type==='hidden')return;const v=i.value.replace(/^[−–]/,'-');i.value=v.startsWith('-')?v.slice(1):'-'+v;i.focus();if(i.setSelectionRange)i.setSelectionRange(1,1)}
 function restoreAnsweredQuestion(){const t=T[L],q=S.qs[S.i],ok=!!S.lastOk,v=S.lastV||[];$('fb').innerHTML='<p class="'+(ok?'ok':'no')+'">'+(ok?t.ok:t.bad+atxt(q))+'</p>'+(S.hints&&!ok?'<div class="ex">'+expl(q)+'</div>':'');const b=$('bt');b.textContent=t.nx;b.onclick=()=>{S.i++;show()};[0,1].forEach(j=>{if($('i'+j)){if(j<v.length)$('i'+j).value=v[j];$('i'+j).disabled=true}})}
-document.addEventListener('keydown',e=>{if(e.key=='Enter'){const b=$('bt');if(b)b.click()}});if(new URLSearchParams(location.search).get('lang')==='kk')L='kz';home();
+document.addEventListener('keydown',e=>{if(e.key=='Enter'){const b=$('bt');if(b)b.click()}});if(new URLSearchParams(location.search).get('lang')==='kk')L='kz';else if(!location.search)L=readDraft(4)?.lang??readDraft(5)?.lang??L;home();
 </script></body></html>
